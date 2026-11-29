@@ -437,7 +437,7 @@ function renderPanel(folder, entries, isRoot, folderPath = "") {
     list.append(element("p", "panel-empty", search.value.trim() ? "No matching bookmarks" : "No bookmarks"));
   }
   panel.append(list);
-  const endDrop = element("div", editing ? "folder-end-drop" : "folder-end-drop external-only-drop", "File / Folder");
+  const endDrop = element("div", editing ? "folder-end-drop" : "folder-end-drop external-only-drop", "FOLDER / BOOKMARK");
   endDrop.title = isRoot
     ? "Drop an item or URL here to add it to the end of the Bookmarks bar"
     : "Drop an item or URL here to add it to the end of this folder";
@@ -453,12 +453,17 @@ const panelAnimation = { duration: 220, easing: "ease-out" };
 function snapshotPanels() {
   const rects = new Map();
   for (const panel of panels.querySelectorAll(".panel")) {
-    rects.set(panel.dataset.folderId, { rect: panel.getBoundingClientRect(), element: panel });
+    rects.set(panel.dataset.folderId, {
+      rect: panel.getBoundingClientRect(),
+      element: panel,
+      background: getComputedStyle(panel).backgroundColor,
+      headerBackground: getComputedStyle(panel.querySelector(".panel-header")).backgroundColor,
+    });
   }
   return rects;
 }
 
-// Animates panels that moved (FLIP), appeared (fade in) or disappeared (fade out a clone).
+// Animates panel movement, appearance, removal, and background changes.
 function animatePanels(before) {
   if (reducedMotion.matches || document.body.classList.contains("no-animation")) return;
   if (!before.size) {
@@ -483,6 +488,11 @@ function animatePanels(before) {
     const dx = previous.rect.left - rect.left;
     const dy = previous.rect.top - rect.top;
     if (dx || dy) panel.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], panelAnimation);
+    const header = panel.querySelector(".panel-header");
+    for (const [element, from] of [[panel, previous.background], [header, previous.headerBackground]]) {
+      const to = getComputedStyle(element).backgroundColor;
+      if (from !== to) element.animate([{ backgroundColor: from }, { backgroundColor: to }], panelAnimation);
+    }
   }
   for (const [id, { rect, element: old }] of before) {
     if (seen.has(id)) continue;
@@ -500,7 +510,7 @@ function render() {
   const visiblePanels = visibleBookmarkPanels(bar, query, document.body.classList.contains("keep-folders"));
   const count = visiblePanels.reduce((total, panel) => total + panel.visibleEntries.length, 0);
   const fragment = document.createDocumentFragment();
-  for (const column of panelColumns(visiblePanels, !document.body.classList.contains("no-subfolder-stacking"))) {
+  for (const column of panelColumns(visiblePanels, document.body.classList.contains("subfolder-stacking"))) {
     const columnElement = element("div", "panel-column");
     for (const panel of column) {
       columnElement.append(renderPanel(panel.folder, panel.visibleEntries, panel.isRoot, panel.path));
@@ -560,11 +570,18 @@ chrome.runtime.onMessage.addListener((message) => {
 for (const name of ["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"]) {
   chrome.bookmarks[name].addListener(loadBookmarks);
 }
+const legacyStacking = localStorage.getItem("noSubfolderStacking");
+if (legacyStacking !== null) {
+  if (localStorage.getItem("subfolderStacking") === null) {
+    localStorage.setItem("subfolderStacking", String(legacyStacking !== "true"));
+  }
+  localStorage.removeItem("noSubfolderStacking");
+}
 for (const [id, key, className, fallback] of [
   ["#flag-no-wrap", "noWrap", "no-wrap", false],
   ["#flag-keep-folders", "keepFolders", "keep-folders", false],
   ["#flag-no-animation", "noAnimation", "no-animation", false],
-  ["#flag-no-subfolder-stacking", "noSubfolderStacking", "no-subfolder-stacking", false],
+  ["#flag-subfolder-stacking", "subfolderStacking", "subfolder-stacking", true],
 ]) {
   const checkbox = $(id);
   const stored = localStorage.getItem(key);

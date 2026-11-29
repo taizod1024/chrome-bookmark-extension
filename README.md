@@ -37,9 +37,9 @@ Choose **4**, **8**, or **12** columns.
 
 The **Options** menu also provides:
 
-- **Search** - enable **Keep folders** to keep folder panels visible while filtering (panels without matches appear darker), or **No animation** to disable panel transitions.
+- **Search** - enable **Keep folders** to keep folder panels visible while filtering (panels without matches transition to a darker background), or **No animation** to disable panel transitions.
 - **Panel height** - choose **Content height**, **Fit panels to row height**, or **Fit panels to page height**. The page-height option scrolls long bookmark lists inside their panels and disables the bookmark limit without changing its selected value. When panels cannot fit at their minimum height, the page scrolls vertically.
-- **Panel layout** - enable **No wrap** for one horizontal row, or **No subfolder stacking** to give every panel its own column.
+- **Panel layout** - enable **No wrap** for one horizontal row, or **Subfolder stacking** to stack related folders in the same column.
 - **Bookmarks per panel** - set the visible bookmark limit to **10**, **20**, **30**, or **Unlimited**.
 
 ## Installation
@@ -74,8 +74,8 @@ Select **Edit** to enable bookmark and folder controls. Changes are saved to Chr
 - Use **ADD** to add a folder.
 - Use **DEL** to delete a bookmark or folder.
 - Drag a bookmark or folder with the grip handle to move it.
-- Drop an item onto another item of the same kind to reorder it, or onto **File / Folder** to move it to the end of that folder. Dropping a bookmark on a folder name also moves it to the end of that folder.
-- Drag a URL from the browser onto a bookmark or the **File / Folder** drop area to create a bookmark, even outside Edit mode.
+- Drop an item onto another item of the same kind to reorder it, or onto **FOLDER / BOOKMARK** to move it to the end of that folder. Dropping a bookmark on a folder name also moves it to the end of that folder.
+- Drag a URL from the browser onto a bookmark or the **FOLDER / BOOKMARK** drop area to create a bookmark, even outside Edit mode.
 
 Folders containing child folders cannot be deleted. Deleting a folder that contains only bookmarks requires confirmation.
 

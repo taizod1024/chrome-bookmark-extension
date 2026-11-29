@@ -3,8 +3,8 @@
   --toolbar-foreground: #fff;
   --surface-background: #fff;
   --panel-header-background: #fff;
-  --unmatched-panel-background: #f7f7f7;
-  --unmatched-panel-header-background: #f7f7f7;
+  --unmatched-panel-background: #d9d9d9;
+  --unmatched-panel-header-background: #d9d9d9;
   --surface-foreground: #242d3d;
   --entry-title-color: #3e4a60;
   --entry-link-hover-color: #5066da;
@@ -150,7 +150,7 @@ a.entry-title:hover { color: var(--entry-link-hover-color); text-decoration: und
 .name-edit-button, .url-edit-button { color: var(--edit-button-color); }
 .add-folder-button { color: var(--add-button-color); }
 .delete-button { color: #b23b45; }
-.folder-end-drop { min-height: 20px; margin: 0 8px 4px; padding: 3px; border: 1px dashed var(--drop-border); border-radius: 4px; color: var(--muted-text); font-size: 10px; text-align: center; }
+.folder-end-drop { min-height: 20px; margin: 0 8px 4px; padding: 3px; border: 1px dashed var(--drop-border); border-radius: 4px; color: var(--add-button-color); font-size: 10px; text-align: center; }
 body:not(.external-url-drag) .external-only-drop { display: none; }
 .drop-active { outline: 2px dashed #596fe2; outline-offset: -2px; background: #edf0ff; }
 .bookmark-entry.dragging, .panel-header.dragging { background-color: var(--move-highlight); }
