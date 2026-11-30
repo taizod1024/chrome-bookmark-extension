@@ -171,13 +171,9 @@ test("constructs an extension favicon URL without corrupting bookmark query para
   assert.equal(url.searchParams.get("size"), "16");
 });
 
-test("builds a tooltip with the title, URL, added date, and last used date", () => {
+test("builds a tooltip with the title, URL, and added date", () => {
   const added = Date.UTC(2024, 0, 15, 12);
-  const used = Date.UTC(2025, 5, 20, 12);
-  const node = { title: "Example", url: "https://example.com/", dateAdded: added, dateLastUsed: used };
-  assert.equal(
-    bookmarkTooltipText(node, "en-US"),
-    "Example\nhttps://example.com/\nAdded: 1/15/2024\nLast used: 6/20/2025",
-  );
-  assert.equal(bookmarkTooltipText({ url: "https://example.com/", dateAdded: added, dateLastUsed: 0 }, "en-US"), "https://example.com/\nAdded: 1/15/2024");
+  const node = { title: "Example", url: "https://example.com/", dateAdded: added };
+  assert.equal(bookmarkTooltipText(node, "en-US"), "Example\nhttps://example.com/\nAdded: 1/15/2024");
+  assert.equal(bookmarkTooltipText({ url: "https://example.com/" }, "en-US"), "https://example.com/");
 });

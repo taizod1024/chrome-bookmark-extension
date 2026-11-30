@@ -149,6 +149,5 @@ export function bookmarkTooltipText(node, locale) {
   const lines = node.title ? [node.title, node.url] : [node.url];
   const formatDate = (time) => new Date(time).toLocaleDateString(locale);
   if (node.dateAdded) lines.push(`Added: ${formatDate(node.dateAdded)}`);
-  if (node.dateLastUsed) lines.push(`Last used: ${formatDate(node.dateLastUsed)}`);
   return lines.join("\n");
 }
