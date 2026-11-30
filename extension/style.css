@@ -138,7 +138,7 @@ body:not(.no-wrap) .panels { grid-auto-flow: row; grid-template-columns: repeat(
 .entry-icon { flex-shrink: 0; color: var(--icon-muted); font-size: 9px; }
 .favicon { width: 16px; height: 16px; object-fit: contain; }
 .entry-content { flex: 1; min-width: 0; }
-.entry-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--entry-title-color); font-size: 11px; text-decoration: none; }
+.entry-title { position: relative; top: 1px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--entry-title-color); font-size: 11px; text-decoration: none; }
 .panel-empty { color: var(--muted-text); font-size: 11px; padding: 4px; }
 .drag-handle { cursor: grab; flex-shrink: 0; color: var(--icon-muted); font-size: 14px; line-height: 1; user-select: none; }
 .editing-entry .drag-handle { margin-left: -4px; margin-right: 4px; }
