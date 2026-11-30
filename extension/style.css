@@ -7,6 +7,7 @@
   --unmatched-panel-header-background: #d9d9d9;
   --surface-foreground: #242d3d;
   --entry-title-color: #3e4a60;
+  --bookmark-hover-background: #d0d0d0;
   --page-background: #e5e5e5;
   --input-border: #ebedf4;
   --surface-border: #e7ebf3;
@@ -42,6 +43,7 @@
     --unmatched-panel-header-background: #1c1c1c;
     --surface-foreground: #e8e8e8;
     --entry-title-color: #d4d4d4;
+    --bookmark-hover-background: #808080;
     --page-background: #101010;
     --input-border: #494949;
     --surface-border: #414141;
@@ -132,7 +134,7 @@ body:not(.no-wrap) .panel-scrollbar { display: none; }
 body:not(.no-wrap) .panels { grid-auto-flow: row; grid-template-columns: repeat(var(--columns, 8), var(--panel-width, 160px)); overflow-x: hidden; }
 .entry { display: flex; align-items: center; gap: 4px; min-width: 0; height: 24px; padding: 4px; border-radius: 4px; }
 .entry.editing-entry { padding-top: 2px; padding-right: 0; padding-bottom: 2px; }
-.entry:hover { background: #a0a0a0; }
+.entry:hover { background: var(--bookmark-hover-background); }
 .entry-icon { flex-shrink: 0; color: var(--icon-muted); font-size: 9px; }
 .favicon { width: 16px; height: 16px; object-fit: contain; }
 .entry-content { flex: 1; min-width: 0; }
@@ -160,5 +162,5 @@ body:not(.no-animation) .bookmark-entry.move-highlight, body:not(.no-animation) 
 [hidden] { display: none !important; }
 @media (max-width: 800px) { .toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; } .toolbar-left { display: contents; } .brand, .summary { align-self: center; } .search-group { order: 3; max-width: none; margin: 0; } .search { max-width: none; transform: none; } .controls { margin-left: auto; margin-right: 0; } }
 @media (max-width: 460px) { main { padding: 0 0 4px; } }
-.tooltip { position: fixed; z-index: 30; max-width: min(480px, calc(100vw - 16px)); padding: 4px 8px; background: var(--toolbar-background); color: var(--toolbar-foreground); border-radius: 4px; box-shadow: 0 2px 8px var(--status-shadow); font-size: 11px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
+.tooltip { --tooltip-padding-x: 8px; position: fixed; z-index: 30; max-width: min(480px, calc(100vw - 16px)); padding: 4px var(--tooltip-padding-x); background: var(--toolbar-background); color: var(--toolbar-foreground); border-radius: 4px; box-shadow: 0 2px 8px var(--status-shadow); font-size: 11px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
 .tooltip[hidden] { display: none; }
