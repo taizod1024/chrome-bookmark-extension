@@ -7,7 +7,8 @@
   --unmatched-panel-header-background: #d9d9d9;
   --surface-foreground: #242d3d;
   --entry-title-color: #3e4a60;
-  --bookmark-hover-background: #e0e0e0;
+  --bookmark-hover-background: #fff;
+  --bookmark-hover-color: #000;
   --page-background: #e5e5e5;
   --input-border: #ebedf4;
   --surface-border: #e7ebf3;
@@ -44,6 +45,7 @@
     --surface-foreground: #e8e8e8;
     --entry-title-color: #d4d4d4;
     --bookmark-hover-background: #000;
+    --bookmark-hover-color: #fff;
     --page-background: #101010;
     --input-border: #494949;
     --surface-border: #414141;
@@ -135,6 +137,7 @@ body:not(.no-wrap) .panels { grid-auto-flow: row; grid-template-columns: repeat(
 .entry { display: flex; align-items: center; gap: 4px; min-width: 0; height: 24px; padding: 4px 6px; border-radius: 4px; }
 .entry.editing-entry { padding-top: 2px; padding-right: 2px; padding-bottom: 2px; }
 .entry:hover { background: var(--bookmark-hover-background); }
+.entry:hover .entry-title { color: var(--bookmark-hover-color); }
 .entry-icon { flex-shrink: 0; color: var(--icon-muted); font-size: 9px; }
 .favicon { width: 16px; height: 16px; object-fit: contain; }
 .entry-content { flex: 1; min-width: 0; }
