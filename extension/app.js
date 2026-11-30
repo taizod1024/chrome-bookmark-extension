@@ -406,7 +406,7 @@ function renderEntry(node) {
   link.href = isSafeBookmarkUrl(node.url) ? node.url : "#";
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.title = node.title ? `${node.title}\n${node.url}` : node.url;
+  setTooltip(link, node.title ? `${node.title}\n${node.url}` : node.url);
   link.addEventListener("click", (event) => openBookmark(event, node));
   link.addEventListener("auxclick", (event) => openBookmark(event, node));
   content.append(link);
@@ -426,7 +426,7 @@ function renderPanel(folder, entries, isRoot, folderPath = "") {
     dropTarget(header, { folderHeaderId: folder.id });
   }
   const title = element("h3", "panel-title", isRoot ? "Bookmarks bar" : folderPath);
-  title.title = title.textContent;
+  setTooltip(title, title.textContent);
   header.append(title);
   if (editing) header.append(addFolderButton(folder));
   if (editing && !isRoot) header.append(editButton(folder, "title"), deleteButton(folder));
@@ -445,6 +445,46 @@ function renderPanel(folder, entries, isRoot, folderPath = "") {
   panel.append(endDrop);
   return panel;
 }
+
+// Native title tooltips have a fixed browser delay, so names and URLs use an instant tooltip.
+let tooltip;
+
+function tooltipElement() {
+  if (!tooltip) {
+    tooltip = element("div", "tooltip");
+    tooltip.hidden = true;
+    document.body.append(tooltip);
+  }
+  return tooltip;
+}
+
+function setTooltip(target, text) {
+  target.dataset.tooltip = text;
+  target.setAttribute("aria-description", text);
+}
+
+function moveTooltip(event) {
+  const margin = 8;
+  const { width, height } = tooltip.getBoundingClientRect();
+  const left = Math.max(margin, Math.min(event.clientX + 12, window.innerWidth - width - margin));
+  const below = event.clientY + 20;
+  const top = below + height + margin > window.innerHeight ? Math.max(margin, event.clientY - height - 8) : below;
+  tooltip.style.left = `${left}px`;
+  tooltip.style.top = `${top}px`;
+}
+
+panels.addEventListener("mouseover", (event) => {
+  const target = event.target.closest("[data-tooltip]");
+  if (!target || !panels.contains(target) || dragId) return;
+  tooltipElement().textContent = target.dataset.tooltip;
+  tooltip.hidden = false;
+  moveTooltip(event);
+});
+panels.addEventListener("mousemove", (event) => { if (tooltip && !tooltip.hidden) moveTooltip(event); });
+panels.addEventListener("mouseout", (event) => {
+  if (tooltip && !event.relatedTarget?.closest?.("[data-tooltip]")) tooltip.hidden = true;
+});
+for (const type of ["dragstart", "scroll", "click"]) document.addEventListener(type, () => { if (tooltip) tooltip.hidden = true; }, true);
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let introPlayed = false;
