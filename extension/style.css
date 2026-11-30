@@ -9,6 +9,8 @@
   --entry-title-color: #3e4a60;
   --bookmark-hover-background: #000;
   --bookmark-hover-color: #fff;
+  --tooltip-background: #000;
+  --tooltip-color: #fff;
   --page-background: #e5e5e5;
   --input-border: #ebedf4;
   --surface-border: #e7ebf3;
@@ -46,6 +48,8 @@
     --entry-title-color: #d4d4d4;
     --bookmark-hover-background: #fff;
     --bookmark-hover-color: #000;
+    --tooltip-background: #fff;
+    --tooltip-color: #000;
     --page-background: #101010;
     --input-border: #494949;
     --surface-border: #414141;
@@ -165,5 +169,5 @@ body:not(.no-animation) .bookmark-entry.move-highlight, body:not(.no-animation) 
 [hidden] { display: none !important; }
 @media (max-width: 800px) { .toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; } .toolbar-left { display: contents; } .brand, .summary { align-self: center; } .search-group { order: 3; max-width: none; margin: 0; } .search { max-width: none; transform: none; } .controls { margin-left: auto; margin-right: 0; } }
 @media (max-width: 460px) { main { padding: 0 0 4px; } }
-.tooltip { --tooltip-padding-x: 8px; position: fixed; z-index: 30; max-width: min(480px, calc(100vw - 16px)); padding: 4px var(--tooltip-padding-x); background: #000; color: var(--toolbar-foreground); border-radius: 4px; box-shadow: 0 2px 8px var(--status-shadow); font-size: 11px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
+.tooltip { --tooltip-padding-x: 8px; position: fixed; z-index: 30; max-width: min(480px, calc(100vw - 16px)); padding: 4px var(--tooltip-padding-x); background: var(--tooltip-background); color: var(--tooltip-color); border-radius: 4px; box-shadow: 0 2px 8px var(--status-shadow); font-size: 11px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
 .tooltip[hidden] { display: none; }
