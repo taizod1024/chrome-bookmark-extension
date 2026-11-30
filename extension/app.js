@@ -245,6 +245,13 @@ function droppedBookmark(dataTransfer) {
   return bookmark;
 }
 
+function setEditing(value) {
+  editing = value;
+  const toggle = $("#edit-toggle");
+  toggle.setAttribute("aria-pressed", String(editing));
+  toggle.textContent = editing ? "Done" : "Edit";
+}
+
 async function addDroppedBookmark(dataTransfer, destination) {
   busy = true;
   try {
@@ -254,6 +261,7 @@ async function addDroppedBookmark(dataTransfer, destination) {
     const index = bookmarkDropIndex(children, destination.beforeId);
     await chrome.bookmarks.create({ parentId: destination.parentId, index, ...bookmark });
     showStatus(`Added "${bookmark.title}".`);
+    setEditing(true);
     await loadBookmarks();
   } catch (error) {
     showStatus(`Failed to add bookmark: ${error.message}`, true);
@@ -577,10 +585,8 @@ for (const value of rowOptions) {
   });
 }
 $("#columns-select").addEventListener("change", (event) => setColumns(Number(event.target.value)));
-$("#edit-toggle").addEventListener("click", (event) => {
-  editing = !editing;
-  event.currentTarget.setAttribute("aria-pressed", String(editing));
-  event.currentTarget.textContent = editing ? "Done" : "Edit";
+$("#edit-toggle").addEventListener("click", () => {
+  setEditing(!editing);
   showStatus(editing ? "Drag items onto their destination. Use the drop area at the end to move an item into a folder." : "");
   render();
 });
