@@ -1,4 +1,4 @@
-import { bookmarkBar, bookmarkDropIndex, bookmarkFromDrop, faviconUrl, isSafeBookmarkUrl, panelColumns, panelHeaderDestination, tryMoveDestination, visibleBookmarkPanels } from "./model.js";
+import { bookmarkBar, bookmarkDropIndex, bookmarkFromDrop, bookmarkTooltipText, faviconUrl, isSafeBookmarkUrl, panelColumns, panelHeaderDestination, tryMoveDestination, visibleBookmarkPanels } from "./model.js";
 import { resolveDroppedTitle } from "./tab-title.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -414,7 +414,7 @@ function renderEntry(node) {
   link.href = isSafeBookmarkUrl(node.url) ? node.url : "#";
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  setTooltip(link, node.title ? `${node.title}\n${node.url}` : node.url);
+  setTooltip(link, bookmarkTooltipText(node));
   link.addEventListener("click", (event) => openBookmark(event, node));
   link.addEventListener("auxclick", (event) => openBookmark(event, node));
   content.append(link);

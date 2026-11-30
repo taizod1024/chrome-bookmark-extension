@@ -144,3 +144,11 @@ export function panelHeaderDestination(root, sourceId, folderId) {
   if (folder.id === root.id) return null;
   return tryMoveDestination(root, sourceId, folder.parentId, folder.id);
 }
+
+export function bookmarkTooltipText(node, locale) {
+  const lines = node.title ? [node.title, node.url] : [node.url];
+  const formatDate = (time) => new Date(time).toLocaleDateString(locale);
+  if (node.dateAdded) lines.push(`Added: ${formatDate(node.dateAdded)}`);
+  if (node.dateLastUsed) lines.push(`Last used: ${formatDate(node.dateLastUsed)}`);
+  return lines.join("\n");
+}
