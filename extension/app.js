@@ -6,7 +6,6 @@ const panels = $("#panels");
 const panelScrollbar = $("#panel-scrollbar");
 const panelScrollbarContent = $("#panel-scrollbar-content");
 const search = $("#search");
-const pageTitle = document.title;
 let bar;
 let editing = false;
 let loadVersion = 0;
@@ -594,19 +593,8 @@ $("#edit-toggle").addEventListener("click", () => {
   showStatus(editing ? "Drag items onto their destination. Use the drop area at the end to move an item into a folder." : "");
   render();
 });
-search.value = new URLSearchParams(location.search).get("search") ?? "";
-function updateSearchTitle() {
-  document.title = search.value.trim() ? `${pageTitle} | ${search.value}` : pageTitle;
-}
-updateSearchTitle();
-search.addEventListener("input", () => {
-  updateSearchTitle();
-  const url = new URL(location.href);
-  if (search.value) url.searchParams.set("search", search.value);
-  else url.searchParams.delete("search");
-  history.replaceState(null, "", url);
-  render();
-});
+// The query is kept out of the URL and tab title so it does not end up in browser history.
+search.addEventListener("input", render);
 chrome.runtime.onMessage.addListener((message) => {
   if (message?.type !== "clear-search") return;
   chrome.tabs.getCurrent().then((tab) => {

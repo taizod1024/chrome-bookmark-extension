@@ -166,16 +166,10 @@ test("hides status messages after the shortened display time", () => {
   assert.equal(status.hidden, true);
 });
 
-test("reflects restored and edited searches in the tab title", () => {
+test("keeps search text out of the tab title and URL", () => {
   const { document, search } = setup({}, "?search=azure");
-  assert.equal(document.title, "chrome bookmark extension | azure");
-  search.value = "web api";
-  search.dispatch("input");
-  assert.equal(document.title, "chrome bookmark extension | web api");
-  search.value = " ";
-  search.dispatch("input");
   assert.equal(document.title, "chrome bookmark extension");
-  search.value = "";
+  search.value = "web api";
   search.dispatch("input");
   assert.equal(document.title, "chrome bookmark extension");
 });

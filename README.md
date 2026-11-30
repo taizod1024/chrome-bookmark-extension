@@ -63,7 +63,7 @@ Enter text in the search field to filter bookmarks by partial matches in:
 - URLs
 
 Separate terms are combined as AND filters. For example, `dev docs` must match a bookmark or folder through the same search fields.
-The search text also appears in the browser tab title.
+The search text is not added to the page URL or tab title, so it does not appear in the browser history.
 
 ## Edit and organize
 
