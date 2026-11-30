@@ -69,7 +69,7 @@ body { margin: 0; min-width: 320px; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #8a9ff4; outline-offset: 2px; }
-.toolbar { min-height: 40px; background: var(--toolbar-background); color: var(--toolbar-foreground); display: flex; align-items: center; gap: 8px; padding: 2px 8px; }
+.toolbar { min-height: 40px; background: var(--toolbar-background); color: var(--toolbar-foreground); display: flex; align-items: center; gap: 8px; padding: 2px 8px; position: sticky; top: 0; z-index: 20; }
 .toolbar-left { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 @media (min-width: 1300px) { .toolbar { display: grid; grid-template-columns: 1fr minmax(0, 480px) 1fr; } .controls { justify-self: end; } }
 .brand { display: flex; align-items: center; flex-shrink: 0; }
