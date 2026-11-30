@@ -463,12 +463,13 @@ function setTooltip(target, text) {
   target.setAttribute("aria-description", text);
 }
 
-function moveTooltip(event) {
+function placeTooltip(target) {
   const margin = 8;
+  const anchor = target.getBoundingClientRect();
   const { width, height } = tooltip.getBoundingClientRect();
-  const left = Math.max(margin, Math.min(event.clientX + 12, window.innerWidth - width - margin));
-  const below = event.clientY + 20;
-  const top = below + height + margin > window.innerHeight ? Math.max(margin, event.clientY - height - 8) : below;
+  const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - width - margin));
+  const below = anchor.bottom + 4;
+  const top = below + height + margin > window.innerHeight ? Math.max(margin, anchor.top - height - 4) : below;
   tooltip.style.left = `${left}px`;
   tooltip.style.top = `${top}px`;
 }
@@ -478,9 +479,8 @@ panels.addEventListener("mouseover", (event) => {
   if (!target || !panels.contains(target) || dragId) return;
   tooltipElement().textContent = target.dataset.tooltip;
   tooltip.hidden = false;
-  moveTooltip(event);
+  placeTooltip(target);
 });
-panels.addEventListener("mousemove", (event) => { if (tooltip && !tooltip.hidden) moveTooltip(event); });
 panels.addEventListener("mouseout", (event) => {
   if (tooltip && !event.relatedTarget?.closest?.("[data-tooltip]")) tooltip.hidden = true;
 });
