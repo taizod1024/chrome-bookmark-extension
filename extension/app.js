@@ -476,8 +476,10 @@ function placeTooltip(target) {
   const anchor = target.getBoundingClientRect();
   const { width, height } = tooltip.getBoundingClientRect();
   const paddingX = parseFloat(getComputedStyle(tooltip).paddingLeft) || 0;
-  // Offset by the tooltip padding so its text lines up with the item's text.
-  const left = Math.max(margin, Math.min(anchor.left - paddingX, window.innerWidth - width - margin));
+  // Bookmarks: offset by the tooltip padding so the text lines up; folder names are centered.
+  const centered = target.classList.contains("panel-title");
+  const desiredLeft = centered ? anchor.left + (anchor.width - width) / 2 : anchor.left - paddingX;
+  const left = Math.max(margin, Math.min(desiredLeft, window.innerWidth - width - margin));
   const below = anchor.bottom + 8;
   const top = below + height + margin > window.innerHeight ? Math.max(margin, anchor.top - height - 8) : below;
   tooltip.style.left = `${left}px`;
