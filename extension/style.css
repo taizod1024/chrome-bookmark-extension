@@ -7,8 +7,8 @@
   --unmatched-panel-header-background: #d9d9d9;
   --surface-foreground: #242d3d;
   --entry-title-color: #3e4a60;
-  --bookmark-hover-background: #fff;
-  --bookmark-hover-color: #000;
+  --bookmark-hover-background: #000;
+  --bookmark-hover-color: #fff;
   --page-background: #e5e5e5;
   --input-border: #ebedf4;
   --surface-border: #e7ebf3;
@@ -44,8 +44,8 @@
     --unmatched-panel-header-background: #1c1c1c;
     --surface-foreground: #e8e8e8;
     --entry-title-color: #d4d4d4;
-    --bookmark-hover-background: #000;
-    --bookmark-hover-color: #fff;
+    --bookmark-hover-background: #fff;
+    --bookmark-hover-color: #000;
     --page-background: #101010;
     --input-border: #494949;
     --surface-border: #414141;
