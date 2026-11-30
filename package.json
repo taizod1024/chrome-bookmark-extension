@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
+    "version": "node scripts/sync-manifest-version.js && git add extension/manifest.json",
     "zip": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1"
   }
 }
