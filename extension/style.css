@@ -7,7 +7,7 @@
   --unmatched-panel-header-background: #d9d9d9;
   --surface-foreground: #242d3d;
   --entry-title-color: #3e4a60;
-  --entry-link-hover-color: #5066da;
+  --entry-link-hover-color: #a9bcff;
   --page-background: #e5e5e5;
   --input-border: #ebedf4;
   --surface-border: #e7ebf3;
@@ -134,12 +134,12 @@ body:not(.no-wrap) .panel-scrollbar { display: none; }
 body:not(.no-wrap) .panels { grid-auto-flow: row; grid-template-columns: repeat(var(--columns, 8), var(--panel-width, 160px)); overflow-x: hidden; }
 .entry { display: flex; align-items: center; gap: 4px; min-width: 0; height: 24px; padding: 4px; border-radius: 4px; }
 .entry.editing-entry { padding-top: 2px; padding-right: 0; padding-bottom: 2px; }
-.entry:hover { background: var(--entry-hover-background); }
+.entry:hover { background: #0a0a0a; }
 .entry-icon { flex-shrink: 0; color: var(--icon-muted); font-size: 9px; }
 .favicon { width: 16px; height: 16px; object-fit: contain; }
 .entry-content { flex: 1; min-width: 0; }
 .entry-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--entry-title-color); font-size: 11px; text-decoration: none; }
-a.entry-title:hover { color: var(--entry-link-hover-color); text-decoration: underline; }
+a.entry-title:hover { color: var(--entry-link-hover-color); }
 .panel-empty { color: var(--muted-text); font-size: 11px; padding: 4px; }
 .drag-handle { cursor: grab; flex-shrink: 0; color: var(--icon-muted); font-size: 14px; line-height: 1; user-select: none; }
 .editing-entry .drag-handle { margin-left: -4px; margin-right: 4px; }
