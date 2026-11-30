@@ -478,8 +478,8 @@ function placeTooltip(target) {
   const paddingX = parseFloat(getComputedStyle(tooltip).paddingLeft) || 0;
   // Offset by the tooltip padding so its text lines up with the item's text.
   const left = Math.max(margin, Math.min(anchor.left - paddingX, window.innerWidth - width - margin));
-  const below = anchor.bottom + 4;
-  const top = below + height + margin > window.innerHeight ? Math.max(margin, anchor.top - height - 4) : below;
+  const below = anchor.bottom + 8;
+  const top = below + height + margin > window.innerHeight ? Math.max(margin, anchor.top - height - 8) : below;
   tooltip.style.left = `${left}px`;
   tooltip.style.top = `${top}px`;
 }
