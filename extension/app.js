@@ -428,7 +428,9 @@ function renderEntry(node) {
   link.href = isSafeBookmarkUrl(node.url) ? node.url : "#";
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  setTooltip(link, bookmarkTooltipText(node));
+  const tooltipText = bookmarkTooltipText(node);
+  row.dataset.tooltip = tooltipText;
+  link.setAttribute("aria-description", tooltipText);
   link.addEventListener("click", (event) => openBookmark(event, node));
   link.addEventListener("auxclick", (event) => openBookmark(event, node));
   content.append(link);
@@ -489,11 +491,12 @@ function setTooltip(target, text) {
 function placeTooltip(target) {
   const margin = 8;
   const anchor = target.getBoundingClientRect();
+  const textAnchor = (target.querySelector(".entry-title") ?? target).getBoundingClientRect();
   const { width, height } = tooltip.getBoundingClientRect();
   const paddingX = parseFloat(getComputedStyle(tooltip).paddingLeft) || 0;
-  // Bookmarks: offset by the tooltip padding so the text lines up; folder names are centered.
+  // Bookmark rows show the tooltip anywhere on the row, aligned to the link text; folder names are centered.
   const centered = target.classList.contains("panel-title");
-  const desiredLeft = centered ? anchor.left + (anchor.width - width) / 2 : anchor.left - paddingX;
+  const desiredLeft = centered ? anchor.left + (anchor.width - width) / 2 : textAnchor.left - paddingX;
   const left = Math.max(margin, Math.min(desiredLeft, window.innerWidth - width - margin));
   const below = anchor.bottom + 8;
   const top = below + height + margin > window.innerHeight ? Math.max(margin, anchor.top - height - 8) : below;
@@ -503,6 +506,11 @@ function placeTooltip(target) {
 
 panels.addEventListener("mouseover", (event) => {
   const target = event.target.closest("[data-tooltip]");
+  // Edit-mode controls keep their own native titles.
+  if (event.target.closest("button, .drag-handle")) {
+    if (tooltip) tooltip.hidden = true;
+    return;
+  }
   if (!target || !panels.contains(target) || dragId) return;
   tooltipElement().textContent = target.dataset.tooltip;
   tooltip.hidden = false;
