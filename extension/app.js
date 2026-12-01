@@ -441,6 +441,7 @@ function renderPanel(folder, entries, isRoot, folderPath = "") {
   const panel = element("section", "panel");
   panel.classList.toggle("no-matches", !entries.length && Boolean(search.value.trim()));
   panel.dataset.folderId = folder.id;
+  panel.classList.toggle("top-level", folder.parentId === bar.id);
   const header = element("div", "panel-header");
   header.dataset.nodeId = folder.id;
   if (editing) {
