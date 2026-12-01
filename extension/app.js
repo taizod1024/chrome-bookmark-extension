@@ -31,6 +31,7 @@ function showStatus(message, isError = false) {
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
+  if (tag === "button") node.tabIndex = -1;
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
