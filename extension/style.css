@@ -22,6 +22,8 @@
   --muted-text: #6b7688;
   --add-button-color: #156b35;
   --edit-button-color: #2451b1;
+  --edit-button-hover-color: #00aaff;
+  --delete-button-hover-color: #ff0000;
   --summary-text: #8b95a8;
   --icon-muted: #7d889c;
   --drop-border: #c3cbdb;
@@ -62,6 +64,8 @@
     --muted-text: #b0b0b0;
     --add-button-color: #75d99b;
     --edit-button-color: #9bb9ff;
+    --edit-button-hover-color: #0000ff;
+    --delete-button-hover-color: #ff0000;
     --summary-text: #b0b0b0;
     --icon-muted: #b0b0b0;
     --drop-border: #666;
@@ -159,8 +163,10 @@ body:not(.no-wrap) .panels { grid-auto-flow: row; grid-template-columns: repeat(
 .icon-button + .icon-button { margin-left: -3px; }
 .name-edit-button { transform: none; }
 .name-edit-button, .url-edit-button { color: var(--edit-button-color); }
+.entry:hover .name-edit-button, .entry:hover .url-edit-button { color: var(--edit-button-hover-color); }
 .add-folder-button { color: var(--add-button-color); }
 .delete-button { color: #b23b45; }
+.entry:hover .delete-button { color: var(--delete-button-hover-color); }
 .folder-end-drop { min-height: 20px; margin: 0 8px 4px; padding: 3px; border: 1px dashed var(--drop-border); border-radius: 4px; color: var(--add-button-color); font-size: 10px; text-align: center; }
 body:not(.external-url-drag) .external-only-drop { display: none; }
 .drop-active { outline: 2px dashed #596fe2; outline-offset: -2px; background: #edf0ff; }
