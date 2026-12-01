@@ -1,4 +1,4 @@
-import { bookmarkBar, bookmarkDropIndex, bookmarkFromDrop, bookmarkTooltipText, faviconUrl, isSafeBookmarkUrl, panelColumns, panelHeaderDestination, tryMoveDestination, visibleBookmarkPanels } from "./model.js";
+import { bookmarkBar, bookmarkDropIndex, bookmarkFromDrop, bookmarkTooltipText, faviconUrl, findNode, isSafeBookmarkUrl, panelColumns, panelHeaderDestination, tryMoveDestination, visibleBookmarkPanels } from "./model.js";
 import { resolveDroppedTitle } from "./tab-title.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -150,7 +150,7 @@ function makeHandle(node) {
     dragId = node.id;
     sourceElement = handle.closest(".bookmark-entry, .panel-header");
     sourceElement?.classList.add("dragging");
-    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.effectAllowed = "copyMove";
     event.dataTransfer.setData("text/plain", node.id);
   });
   handle.addEventListener("dragend", () => {
@@ -168,13 +168,13 @@ function dropTarget(target, destination) {
   target.addEventListener("dragover", (event) => {
     if (busy) return;
     const external = !dragId && destination.acceptUrl && hasUrlDrag(event.dataTransfer);
-    if (!external && (!dragId || !dropMove(dragId, destination))) {
+    if (!external && (!dragId || !dropMove(dragId, destination, event.ctrlKey))) {
       target.classList.remove("drop-active");
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    event.dataTransfer.dropEffect = external ? "copy" : "move";
+    event.dataTransfer.dropEffect = external || event.ctrlKey ? "copy" : "move";
     target.classList.add("drop-active");
   });
   target.addEventListener("dragleave", (event) => {
@@ -193,7 +193,8 @@ function dropTarget(target, destination) {
     }
     if (!dragId) return;
     const sourceId = dragId;
-    const move = dropMove(sourceId, destination);
+    const copy = event.ctrlKey;
+    const move = dropMove(sourceId, destination, copy);
     if (!move) {
       event.preventDefault();
       event.stopPropagation();
@@ -207,17 +208,12 @@ function dropTarget(target, destination) {
     dragId = null;
     try {
       busy = true;
-      const moved = await chrome.bookmarks.move(sourceId, move);
-      showStatus(`Moved "${moved.title || moved.url || "Untitled folder"}".`);
+      const result = copy
+        ? await copyNode(findNode(bar, sourceId), move.parentId, move.index)
+        : await chrome.bookmarks.move(sourceId, move);
+      showStatus(`${copy ? "Copied" : "Moved"} "${result.title || result.url || "Untitled folder"}".`);
       await loadBookmarks();
-      const movedElement = [...document.querySelectorAll(".bookmark-entry, .panel-header")]
-        .find((item) => item.dataset.nodeId === sourceId);
-      if (movedElement) {
-        movedElement.classList.add("move-highlight");
-        movedElement.addEventListener("animationend", () => {
-          movedElement.classList.remove("move-highlight");
-        }, { once: true });
-      }
+      highlightItem(result.id);
     } catch (error) {
       showStatus(`Failed to move item: ${error.message}`, true);
       await loadBookmarks();
@@ -225,6 +221,14 @@ function dropTarget(target, destination) {
       busy = false;
     }
   });
+}
+
+function highlightItem(id) {
+  const item = [...document.querySelectorAll(".bookmark-entry, .panel-header")]
+    .find((element) => element.dataset.nodeId === id);
+  if (!item) return;
+  item.classList.add("move-highlight");
+  item.addEventListener("animationend", () => item.classList.remove("move-highlight"), { once: true });
 }
 
 function droppedBookmark(dataTransfer) {
@@ -256,12 +260,16 @@ async function addDroppedBookmark(dataTransfer, destination) {
   try {
     const bookmark = droppedBookmark(dataTransfer);
     bookmark.title = await resolveDroppedTitle(bookmark);
+    const name = window.prompt("Bookmark name", bookmark.title);
+    if (name === null) return;
+    bookmark.title = name.trim() || bookmark.title;
     const children = await chrome.bookmarks.getChildren(destination.parentId);
     const index = bookmarkDropIndex(children, destination.beforeId);
-    await chrome.bookmarks.create({ parentId: destination.parentId, index, ...bookmark });
+    const created = await chrome.bookmarks.create({ parentId: destination.parentId, index, ...bookmark });
     showStatus(`Added "${bookmark.title}".`);
     setEditing(true);
     await loadBookmarks();
+    highlightItem(created.id);
   } catch (error) {
     showStatus(`Failed to add bookmark: ${error.message}`, true);
     await loadBookmarks();
@@ -270,9 +278,15 @@ async function addDroppedBookmark(dataTransfer, destination) {
   }
 }
 
-function dropMove(sourceId, destination) {
-  if (destination.folderHeaderId) return panelHeaderDestination(bar, sourceId, destination.folderHeaderId);
-  return tryMoveDestination(bar, sourceId, destination.parentId, destination.beforeId);
+async function copyNode(node, parentId, index) {
+  const created = await chrome.bookmarks.create({ parentId, index, title: node.title, ...(node.url === undefined ? {} : { url: node.url }) });
+  for (const child of node.url === undefined ? node.children || [] : []) await copyNode(child, created.id);
+  return created;
+}
+
+function dropMove(sourceId, destination, copy = false) {
+  if (destination.folderHeaderId) return panelHeaderDestination(bar, sourceId, destination.folderHeaderId, copy);
+  return tryMoveDestination(bar, sourceId, destination.parentId, destination.beforeId, copy);
 }
 
 function editButton(node, field) {
@@ -371,7 +385,7 @@ function addFolderButton(parent) {
     if (name === null || !name.trim()) return;
     busy = true;
     try {
-      await chrome.bookmarks.create({ parentId: parent.id, title: name.trim() });
+      await chrome.bookmarks.create({ parentId: parent.id, index: 0, title: name.trim() });
       showStatus(`Added folder "${name.trim()}".`);
       await loadBookmarks();
     } catch (error) {

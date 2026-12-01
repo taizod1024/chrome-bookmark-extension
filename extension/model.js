@@ -53,7 +53,7 @@ export function visibleBookmarkPanels(root, query, keepFolders = false) {
   return panels;
 }
 
-function findNode(root, id) {
+export function findNode(root, id) {
   if (root.id === id) return root;
   for (const child of root.children || []) {
     const found = findNode(child, id);
@@ -95,7 +95,7 @@ export function faviconUrl(pageUrl, resourceUrl) {
   return url.toString();
 }
 
-function resolveMoveDestination(root, sourceId, parentId, beforeId) {
+function resolveMoveDestination(root, sourceId, parentId, beforeId, copy = false) {
   const source = findNode(root, sourceId);
   const parent = findNode(root, parentId);
   if (!source || !parent || parent.url !== undefined || source.id === root.id) {
@@ -111,6 +111,7 @@ function resolveMoveDestination(root, sourceId, parentId, beforeId) {
   if (target && (source.url === undefined) !== (target.url === undefined)) {
     return { error: "Bookmarks and folders cannot be reordered together.", move: null };
   }
+  if (copy) return { error: null, move: { parentId, index: targetIndex } };
   const oldIndex = source.parentId === parentId
     ? children.findIndex((child) => child.id === sourceId)
     : -1;
@@ -131,18 +132,18 @@ export function moveDestination(root, sourceId, parentId, beforeId) {
   return result.move;
 }
 
-export function tryMoveDestination(root, sourceId, parentId, beforeId) {
-  const result = resolveMoveDestination(root, sourceId, parentId, beforeId);
+export function tryMoveDestination(root, sourceId, parentId, beforeId, copy = false) {
+  const result = resolveMoveDestination(root, sourceId, parentId, beforeId, copy);
   return result.error ? null : result.move;
 }
 
-export function panelHeaderDestination(root, sourceId, folderId) {
+export function panelHeaderDestination(root, sourceId, folderId, copy = false) {
   const source = findNode(root, sourceId);
   const folder = findNode(root, folderId);
   if (!source || !folder || folder.url !== undefined) return null;
-  if (source.url !== undefined) return tryMoveDestination(root, sourceId, folder.id);
+  if (source.url !== undefined) return tryMoveDestination(root, sourceId, folder.id, undefined, copy);
   if (folder.id === root.id) return null;
-  return tryMoveDestination(root, sourceId, folder.parentId, folder.id);
+  return tryMoveDestination(root, sourceId, folder.parentId, folder.id, copy);
 }
 
 export function bookmarkTooltipText(node, locale) {

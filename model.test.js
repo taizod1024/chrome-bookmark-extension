@@ -84,6 +84,9 @@ test("uses Chrome's pre-removal insertion indices for both directions", () => {
   assert.equal(moveDestination(bar, "b", "f", "b"), null);
   assert.equal(moveDestination(bar, "d", "f"), null);
   assert.deepEqual(moveDestination(bar, "h", "1", "f"), { parentId: "1", index: 1 });
+  assert.deepEqual(tryMoveDestination(bar, "b", "f", "b", true), { parentId: "f", index: 0 });
+  assert.deepEqual(tryMoveDestination(bar, "d", "f", undefined, true), { parentId: "f", index: 3 });
+  assert.equal(tryMoveDestination(bar, "b", "f", "g", true), null);
   assert.deepEqual(moveDestination(bar, "f", "1", "h"), { parentId: "1", index: 3 });
   assert.equal(moveDestination(bar, "f", "1", "f"), null);
 });
