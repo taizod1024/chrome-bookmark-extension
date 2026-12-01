@@ -7,7 +7,7 @@
   --surface-foreground: #242d3d;
   --entry-title-color: #3e4a60;
   --bookmark-hover-background: #000;
-  --panel-hover-background: #f6f7fc;
+  --panel-hover-background: #e6e9f3;
   --fold-color: #c9cfdd;
   --bookmark-hover-color: #fff;
   --tooltip-background: #000;
@@ -47,7 +47,7 @@
     --surface-foreground: #e8e8e8;
     --entry-title-color: #d4d4d4;
     --bookmark-hover-background: #fff;
-    --panel-hover-background: #3a3a3a;
+    --panel-hover-background: #484848;
     --fold-color: #555;
     --bookmark-hover-color: #000;
     --tooltip-background: #fff;
