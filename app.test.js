@@ -41,6 +41,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
   const document = {
     body,
     title: "Chrome Bookmark Extension",
+    querySelectorAll() { return []; },
     querySelector(selector) {
       if (!elements.has(selector)) elements.set(selector, element());
       return elements.get(selector);
@@ -49,11 +50,17 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
   };
   const bookmarks = {
     getTree: () => new Promise(() => {}),
+    getChildren: async () => [],
+    create: async bookmark => {
+      createdBookmarks.push({ id: "created", ...bookmark });
+      return createdBookmarks[createdBookmarks.length - 1];
+    },
     ...Object.fromEntries(["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"].map(name => [name, { addListener() {} }])),
   };
-  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar });`, {
+  const createdBookmarks = [];
+  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar, addDroppedBookmark, setEditing, isEditing, replaceLoadBookmarks } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar, addDroppedBookmark, setEditing, isEditing: () => editing, replaceLoadBookmarks: replacement => { loadBookmarks = replacement; } });`, {
     document,
-    window: { innerHeight: 800, addEventListener() {} },
+    window: { innerHeight: 800, addEventListener() {}, prompt: () => "Renamed bookmark" },
     chrome: { bookmarks, runtime: { onMessage: { addListener() {} } } },
     localStorage: {
       getItem: key => storage.get(key) ?? null,
@@ -65,6 +72,9 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     URL,
     URLSearchParams,
     Event,
+    bookmarkFromDrop: (url, plainText, title) => ({ url, title: title || plainText || "Original title" }),
+    bookmarkDropIndex: () => 0,
+    resolveDroppedTitle: async bookmark => bookmark.title,
     ...timers,
     ResizeObserver: class {
       observe() {}
@@ -83,6 +93,11 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     animatePanels,
     setBar,
     updateScrollbar,
+    addDroppedBookmark,
+    setEditing,
+    isEditing,
+    replaceLoadBookmarks,
+    createdBookmarks,
     panels: elements.get("#panels"),
     search: elements.get("#search"),
     rows: elements.get("#rows-options"),
@@ -101,6 +116,20 @@ test("clears search text and returns focus to the search field", () => {
 
   assert.equal(search.value, "");
   assert.equal(search.focused, true);
+});
+
+test("dropping a bookmark preserves the current reference or edit mode", async () => {
+  const dataTransfer = { getData: type => type === "text/uri-list" ? "https://example.test/" : "" };
+  for (const initialMode of [false, true]) {
+    const { addDroppedBookmark, createdBookmarks, isEditing, replaceLoadBookmarks, setEditing } = setup({});
+    replaceLoadBookmarks(async () => {});
+    setEditing(initialMode);
+
+    await addDroppedBookmark(dataTransfer, { parentId: "1" });
+
+    assert.equal(createdBookmarks[0].title, "Renamed bookmark");
+    assert.equal(isEditing(), initialMode);
+  }
 });
 
 test("animates panel and header background changes across rerenders", () => {

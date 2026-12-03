@@ -280,7 +280,6 @@ async function addDroppedBookmark(dataTransfer, destination) {
     const index = bookmarkDropIndex(children, destination.beforeId);
     const created = await chrome.bookmarks.create({ parentId: destination.parentId, index, ...bookmark });
     showStatus(`Added "${bookmark.title}".`);
-    setEditing(true);
     await loadBookmarks();
     highlightItem(created.id);
   } catch (error) {
