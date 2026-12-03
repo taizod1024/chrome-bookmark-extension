@@ -13,10 +13,11 @@ let dragId = null;
 let busy = false;
 const rowOptions = [10, 20, 30, 0];
 let maxRows = rowOptions.includes(Number(localStorage.getItem("maxRows"))) ? Number(localStorage.getItem("maxRows")) : 0;
-const storedColumns = Number(localStorage.getItem("columns"));
-const columnOptions = [4, 8, 12];
+const storedColumns = localStorage.getItem("columns");
+const columnOptions = [0, 4, 8, 12];
 const legacyColumns = { 2: 4, 3: 4, 6: 8, 10: 12 };
-let columns = columnOptions.includes(storedColumns) ? storedColumns : legacyColumns[storedColumns] || 8;
+const parsedColumns = storedColumns === null ? NaN : Number(storedColumns);
+let columns = columnOptions.includes(parsedColumns) ? parsedColumns : legacyColumns[parsedColumns] || 8;
 
 let statusTimer;
 function showStatus(message, isError = false) {
@@ -57,6 +58,7 @@ function setColumns(value) {
   columns = value;
   localStorage.setItem("columns", String(value));
   $("#columns-select").value = String(value);
+  document.body.classList.toggle("unlimited-columns", value === 0);
   updatePagePanelHeight();
   updateScrollbar();
 }
@@ -69,7 +71,11 @@ function updatePagePanelHeight() {
   const panelStyles = getComputedStyle(panels);
   const rowGap = parseFloat(panelStyles.rowGap);
   const minPanelHeight = parseFloat(panelStyles.getPropertyValue("--fit-panel-min-height"));
-  const groupsPerRow = document.body.classList.contains("no-wrap") ? Math.max(1, groups.length) : columns;
+  const groupsPerRow = document.body.classList.contains("no-wrap")
+    ? Math.max(1, groups.length)
+    : columns === 0
+      ? Math.max(1, Math.floor((panels.clientWidth + rowGap) / (100 + rowGap)))
+      : columns;
   const rows = Math.max(1, Math.ceil(groups.length / groupsPerRow));
   const rowHeight = Math.max(0, (availableHeight - (rows - 1) * rowGap) / rows);
   const rowHeights = Array.from({ length: rows }, (_, index) => {
@@ -82,7 +88,13 @@ function updatePagePanelHeight() {
 
 function updateScrollbar() {
   panels.style.setProperty("--columns", String(columns));
-  const panelWidth = Math.max(100, (panels.clientWidth - 4 * (columns - 1)) / columns);
+  const noWrap = document.body.classList.contains("no-wrap");
+  const panelCount = panels.children.length;
+  const panelWidth = columns === 0
+    ? noWrap && panelCount > 0
+      ? Math.max(100, (panels.clientWidth - 4 * (panelCount - 1)) / panelCount)
+      : 160
+    : Math.max(100, (panels.clientWidth - 4 * (columns - 1)) / columns);
   panels.style.setProperty("--panel-width", `${panelWidth}px`);
   const scrollableWidth = Math.max(0, panels.scrollWidth - panels.clientWidth);
   panelScrollbarContent.style.width = `${panelScrollbar.clientWidth + scrollableWidth}px`;
@@ -619,6 +631,11 @@ $("#edit-toggle").addEventListener("click", () => {
 });
 // The query is kept out of the URL and tab title so it does not end up in browser history.
 search.addEventListener("input", render);
+$("#search-clear").addEventListener("click", () => {
+  search.value = "";
+  search.dispatchEvent(new Event("input"));
+  search.focus();
+});
 chrome.runtime.onMessage.addListener((message) => {
   if (message?.type !== "clear-search") return;
   chrome.tabs.getCurrent().then((tab) => {

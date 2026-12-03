@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 
-const source = (await readFile(new URL("./extension/app.js", import.meta.url), "utf8"))
-  .replace(/^import .*;\r?\n/gm, "");
+const source = (await readFile(new URL("./extension/app.js", import.meta.url), "utf8")).replace(/^import .*;\r?\n/gm, "");
 
 function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTimeout }, reducedMotion = { matches: false }, panelColumns = () => []) {
   const storage = new Map(Object.entries(initialStorage));
@@ -13,21 +12,35 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     const classes = new Set();
     const listeners = new Map();
     return {
-      children: [], clientWidth: 600, scrollWidth: 600, scrollLeft: 0,
+      children: [],
+      clientWidth: 600,
+      scrollWidth: 600,
+      scrollLeft: 0,
       classList: {
-        contains: (name) => classes.has(name),
-        toggle: (name, enabled) => enabled ? classes.add(name) : classes.delete(name),
+        contains: name => classes.has(name),
+        toggle: (name, enabled) => (enabled ? classes.add(name) : classes.delete(name)),
       },
-      style: { setProperty() {} },
+      style: {
+        properties: new Map(),
+        setProperty(name, value) { this.properties.set(name, value); },
+      },
       getBoundingClientRect: () => ({ height: 0 }),
       addEventListener: (name, listener) => listeners.set(name, listener),
-      dispatch(name) { listeners.get(name)({ target: this, currentTarget: this }); },
+      dispatchEvent(event) {
+        listeners.get(event.type)({ target: this, currentTarget: this });
+      },
+      focus() {
+        this.focused = true;
+      },
+      dispatch(name) {
+        listeners.get(name)({ target: this, currentTarget: this });
+      },
     };
   }
   const body = element();
   const document = {
     body,
-    title: "chrome bookmark extension",
+    title: "Chrome Bookmark Extension",
     querySelector(selector) {
       if (!elements.has(selector)) elements.set(selector, element());
       return elements.get(selector);
@@ -36,46 +49,80 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
   };
   const bookmarks = {
     getTree: () => new Promise(() => {}),
-    ...Object.fromEntries(["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"]
-      .map((name) => [name, { addListener() {} }])),
+    ...Object.fromEntries(["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"].map(name => [name, { addListener() {} }])),
   };
-  const { showStatus, snapshotPanels, animatePanels, setBar } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; } });`, {
+  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar });`, {
     document,
     window: { innerHeight: 800, addEventListener() {} },
     chrome: { bookmarks, runtime: { onMessage: { addListener() {} } } },
     localStorage: {
-      getItem: (key) => storage.get(key) ?? null,
+      getItem: key => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value),
-      removeItem: (key) => storage.delete(key),
+      removeItem: key => storage.delete(key),
     },
     location: { search: searchQuery, href: `https://example.test/index.html${searchQuery}` },
     history: { replaceState() {} },
     URL,
     URLSearchParams,
+    Event,
     ...timers,
-    ResizeObserver: class { observe() {} },
+    ResizeObserver: class {
+      observe() {}
+    },
     matchMedia: () => reducedMotion,
-    getComputedStyle: (element) => ({ backgroundColor: element.backgroundColor, rowGap: "4px", getPropertyValue: () => "80px" }),
+    getComputedStyle: element => ({ backgroundColor: element.backgroundColor, rowGap: "4px", getPropertyValue: () => "80px" }),
     panelColumns,
     visibleBookmarkPanels: () => [],
   });
   return {
-    body, document, storage, showStatus, snapshotPanels, animatePanels, setBar, search: elements.get("#search"), rows: elements.get("#rows-options"), columns: elements.get("#columns-select"),
-    rowChoices: Object.fromEntries([0, 10, 20, 30].map((value) => [value, elements.get(`#rows-${value}`)])),
-    modes: Object.fromEntries(["content", "row", "page"].map((mode) => [mode, elements.get(`#height-${mode}`)])),
+    body,
+    document,
+    storage,
+    showStatus,
+    snapshotPanels,
+    animatePanels,
+    setBar,
+    updateScrollbar,
+    panels: elements.get("#panels"),
+    search: elements.get("#search"),
+    rows: elements.get("#rows-options"),
+    columns: elements.get("#columns-select"),
+    rowChoices: Object.fromEntries([0, 10, 20, 30].map(value => [value, elements.get(`#rows-${value}`)])),
+    modes: Object.fromEntries(["content", "row", "page"].map(mode => [mode, elements.get(`#height-${mode}`)])),
   };
 }
+
+test("clears search text and returns focus to the search field", () => {
+  const { document, search } = setup({});
+  const clearButton = document.querySelector("#search-clear");
+  search.value = "example";
+
+  clearButton.dispatch("click");
+
+  assert.equal(search.value, "");
+  assert.equal(search.focused, true);
+});
 
 test("animates panel and header background changes across rerenders", () => {
   const { document, snapshotPanels, animatePanels } = setup({});
   const panels = document.querySelector("#panels");
   function panel(backgroundColor, headerBackground) {
-    const header = { backgroundColor: headerBackground, animations: [], animate(frames) { this.animations.push(frames); } };
+    const header = {
+      backgroundColor: headerBackground,
+      animations: [],
+      animate(frames) {
+        this.animations.push(frames);
+      },
+    };
     return {
-      dataset: { folderId: "1" }, backgroundColor, animations: [],
+      dataset: { folderId: "1" },
+      backgroundColor,
+      animations: [],
       getBoundingClientRect: () => ({ left: 0, top: 0 }),
       querySelector: () => header,
-      animate(frames) { this.animations.push(frames); },
+      animate(frames) {
+        this.animations.push(frames);
+      },
       header,
     };
   }
@@ -115,13 +162,16 @@ test("skips background animations when animation is disabled or reduced motion i
     const panels = document.querySelector("#panels");
     const header = { backgroundColor: "white" };
     const previous = {
-      dataset: { folderId: "1" }, backgroundColor: "white",
+      dataset: { folderId: "1" },
+      backgroundColor: "white",
       getBoundingClientRect: () => ({ left: 0, top: 0 }),
       querySelector: () => header,
     };
     panels.querySelectorAll = () => [previous];
     const before = snapshotPanels();
-    panels.querySelectorAll = () => { throw new Error("animation should be skipped"); };
+    panels.querySelectorAll = () => {
+      throw new Error("animation should be skipped");
+    };
     if (!reduced) body.classList.toggle("no-animation", true);
     animatePanels(before);
   }
@@ -137,7 +187,9 @@ test("hides status messages after the shortened display time", () => {
       pending.set(id, { callback, at: now + delay });
       return id;
     },
-    clearTimeout(id) { pending.delete(id); },
+    clearTimeout(id) {
+      pending.delete(id);
+    },
   };
   function advance(ms) {
     now += ms;
@@ -168,23 +220,50 @@ test("hides status messages after the shortened display time", () => {
 
 test("keeps search text out of the tab title and URL", () => {
   const { document, search } = setup({}, "?search=azure");
-  assert.equal(document.title, "chrome bookmark extension");
+  assert.equal(document.title, "Chrome Bookmark Extension");
   search.value = "web api";
   search.dispatch("input");
-  assert.equal(document.title, "chrome bookmark extension");
+  assert.equal(document.title, "Chrome Bookmark Extension");
 });
 
 test("migrates saved column counts and uses eight columns by default", () => {
-  for (const [stored, expected] of [["2", "4"], ["3", "4"], ["4", "4"], ["6", "8"], ["8", "8"], ["10", "12"], ["12", "12"], ["invalid", "8"]]) {
+  for (const [stored, expected] of [
+    ["0", "0"],
+    ["2", "4"],
+    ["3", "4"],
+    ["4", "4"],
+    ["6", "8"],
+    ["8", "8"],
+    ["10", "12"],
+    ["12", "12"],
+    ["invalid", "8"],
+  ]) {
     const { columns, storage } = setup({ columns: stored });
     assert.equal(columns.value, expected);
     assert.equal(storage.get("columns"), expected);
   }
-  const { columns, storage } = setup({});
+  const { body, columns, storage } = setup({});
   assert.equal(columns.value, "8");
   columns.value = "12";
   columns.dispatch("change");
   assert.equal(storage.get("columns"), "12");
+  columns.value = "0";
+  columns.dispatch("change");
+  assert.equal(storage.get("columns"), "0");
+  assert.equal(body.classList.contains("unlimited-columns"), true);
+});
+
+test("fills available width for unlimited columns when no wrap is enabled", () => {
+  const { body, columns, panels, updateScrollbar } = setup({});
+  body.classList.toggle("no-wrap", true);
+  columns.value = "0";
+  columns.dispatch("change");
+  panels.children = [{}, {}, {}];
+
+  updateScrollbar();
+
+  const panelWidth = Number.parseFloat(panels.style.properties.get("--panel-width"));
+  assert.equal(panelWidth, (panels.clientWidth - 8) / 3);
 });
 
 test("migrates and restores subfolder stacking preferences", () => {

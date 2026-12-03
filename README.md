@@ -6,15 +6,15 @@ The extension reads and organizes Chrome's existing bookmarks, but it does not c
 
 ## Screenshots
 
-| Panel overview | Search |
-| --- | --- |
-| ![Folder panels](store/screenshots/01-panels.png) | ![Folder search](store/screenshots/02-search.png) |
-| Folder panels organize every folder under the bookmarks bar. | Search by bookmark name, folder path, or URL. |
+| Panel overview                                               | Search                                            |
+| ------------------------------------------------------------ | ------------------------------------------------- |
+| ![Folder panels](store/screenshots/01-panels.png)            | ![Folder search](store/screenshots/02-search.png) |
+| Folder panels organize every folder under the bookmarks bar. | Search by bookmark name, folder path, or URL.     |
 
-| Edit mode | Layout options |
-| --- | --- |
-| ![Drag-and-drop editing](store/screenshots/03-edit.png) | ![Panel height and layout options](store/screenshots/04-layout.png) |
-| Rename, add, delete, and drag items to reorganize your bookmarks. | Adjust panel height, layout, and bookmark limits in Options. |
+| Edit mode                                                         | Layout options                                                      |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------- |
+| ![Drag-and-drop editing](store/screenshots/03-edit.png)           | ![Panel height and layout options](store/screenshots/04-layout.png) |
+| Rename, add, delete, and drag items to reorganize your bookmarks. | Adjust panel height, layout, and bookmark limits in Options.        |
 
 Screenshots use sample bookmarks and placeholder favicons, not personal data.
 
@@ -33,7 +33,7 @@ Screenshots use sample bookmarks and placeholder favicons, not personal data.
 
 ## Layout options
 
-Choose **4**, **8**, or **12** columns.
+Choose **4**, **8**, **12**, or **Unlimited** columns. **Unlimited** automatically fits as many columns as possible across the page, sharing the available width and wrapping as needed.
 
 The **Options** menu also provides:
 
