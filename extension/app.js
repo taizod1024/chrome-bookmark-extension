@@ -12,7 +12,11 @@ let loadVersion = 0;
 let dragId = null;
 let busy = false;
 const rowOptions = [10, 20, 30, 0];
-let maxRows = rowOptions.includes(Number(localStorage.getItem("maxRows"))) ? Number(localStorage.getItem("maxRows")) : 0;
+const storedBookmarkLimit = localStorage.getItem("bookmarkLimit") ?? localStorage.getItem("maxRows");
+let bookmarkLimit = rowOptions.includes(Number(storedBookmarkLimit)) ? Number(storedBookmarkLimit) : 0;
+if (bookmarkLimit > 0) localStorage.setItem("bookmarkLimit", String(bookmarkLimit));
+else localStorage.removeItem("bookmarkLimit");
+localStorage.removeItem("maxRows");
 const storedColumns = localStorage.getItem("columns");
 const columnOptions = [0, 4, 8, 12];
 const legacyColumns = { 2: 4, 3: 4, 6: 8, 10: 12 };
@@ -38,19 +42,21 @@ function element(tag, className, text) {
   return node;
 }
 
-function setMaxRows(value) {
-  maxRows = value;
-  localStorage.setItem("maxRows", String(value));
-  updateMaxRowsControl();
+function setBookmarkLimit(value) {
+  bookmarkLimit = value;
+  if (value > 0) localStorage.setItem("bookmarkLimit", String(value));
+  else localStorage.removeItem("bookmarkLimit");
+  updateBookmarkLimitControl();
   updateScrollbar();
 }
 
-function updateMaxRowsControl() {
+function updateBookmarkLimitControl() {
   const fitPanelHeight = document.body.classList.contains("fit-panel-height");
-  const effectiveMaxRows = fitPanelHeight ? 0 : maxRows;
-  document.body.classList.toggle("limit-rows", effectiveMaxRows > 0);
-  document.body.style.setProperty("--max-rows", String(effectiveMaxRows));
-  for (const value of rowOptions) $(`#rows-${value}`).checked = value === maxRows;
+  const activeLimit = fitPanelHeight ? 0 : bookmarkLimit;
+  document.body.classList.toggle("limit-rows", activeLimit > 0);
+  if (activeLimit > 0) document.body.style.setProperty("--bookmark-limit", String(activeLimit));
+  else document.body.style.removeProperty("--bookmark-limit");
+  for (const value of rowOptions) $(`#rows-${value}`).checked = value === bookmarkLimit;
   $("#rows-options").disabled = fitPanelHeight;
 }
 
@@ -58,7 +64,8 @@ function setColumns(value) {
   columns = value;
   localStorage.setItem("columns", String(value));
   $("#columns-select").value = String(value);
-  document.body.classList.toggle("unlimited-columns", value === 0);
+  document.body.classList.toggle("auto-columns", value === 0);
+  $("#flag-no-wrap").disabled = value === 0;
   updatePagePanelHeight();
   updateScrollbar();
 }
@@ -71,11 +78,9 @@ function updatePagePanelHeight() {
   const panelStyles = getComputedStyle(panels);
   const rowGap = parseFloat(panelStyles.rowGap);
   const minPanelHeight = parseFloat(panelStyles.getPropertyValue("--fit-panel-min-height"));
-  const groupsPerRow = document.body.classList.contains("no-wrap")
+  const groupsPerRow = document.body.classList.contains("no-wrap") || columns === 0
     ? Math.max(1, groups.length)
-    : columns === 0
-      ? Math.max(1, Math.floor((panels.clientWidth + rowGap) / (100 + rowGap)))
-      : columns;
+    : columns;
   const rows = Math.max(1, Math.ceil(groups.length / groupsPerRow));
   const rowHeight = Math.max(0, (availableHeight - (rows - 1) * rowGap) / rows);
   const rowHeights = Array.from({ length: rows }, (_, index) => {
@@ -88,11 +93,10 @@ function updatePagePanelHeight() {
 
 function updateScrollbar() {
   panels.style.setProperty("--columns", String(columns));
-  const noWrap = document.body.classList.contains("no-wrap");
   const panelCount = panels.children.length;
   const panelWidth = columns === 0
-    ? noWrap && panelCount > 0
-      ? Math.max(100, (panels.clientWidth - 4 * (panelCount - 1)) / panelCount)
+    ? panelCount > 0
+      ? Math.max(0, (panels.clientWidth - 4 * (panelCount - 1)) / panelCount)
       : 160
     : Math.max(100, (panels.clientWidth - 4 * (columns - 1)) / columns);
   panels.style.setProperty("--panel-width", `${panelWidth}px`);
@@ -619,7 +623,7 @@ function render() {
 for (const value of rowOptions) {
   const radio = $(`#rows-${value}`);
   radio.addEventListener("change", () => {
-    if (radio.checked) setMaxRows(value);
+    if (radio.checked) setBookmarkLimit(value);
   });
 }
 $("#columns-select").addEventListener("change", (event) => setColumns(Number(event.target.value)));
@@ -682,7 +686,7 @@ function setPanelHeight(mode) {
   localStorage.setItem("noHeightAdjustment", String(contentHeight));
   document.body.classList.toggle("fit-panel-height", fitPage);
   document.body.classList.toggle("no-height-adjustment", contentHeight);
-  updateMaxRowsControl();
+  updateBookmarkLimitControl();
   updatePagePanelHeight();
   updateScrollbar();
   render();
@@ -703,6 +707,6 @@ window.addEventListener("resize", () => {
 const optionsMenu = $("#options-menu");
 document.addEventListener("click", (event) => { if (!optionsMenu.contains(event.target)) optionsMenu.open = false; });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") optionsMenu.open = false; });
-setMaxRows(maxRows);
+setBookmarkLimit(bookmarkLimit);
 setColumns(columns);
 loadBookmarks();

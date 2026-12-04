@@ -23,6 +23,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
       style: {
         properties: new Map(),
         setProperty(name, value) { this.properties.set(name, value); },
+        removeProperty(name) { this.properties.delete(name); },
       },
       getBoundingClientRect: () => ({ height: 0 }),
       addEventListener: (name, listener) => listeners.set(name, listener),
@@ -279,20 +280,37 @@ test("migrates saved column counts and uses eight columns by default", () => {
   columns.value = "0";
   columns.dispatch("change");
   assert.equal(storage.get("columns"), "0");
-  assert.equal(body.classList.contains("unlimited-columns"), true);
+  assert.equal(body.classList.contains("auto-columns"), true);
 });
 
-test("fills available width for unlimited columns when no wrap is enabled", () => {
+test("fits all auto-cols panels in one row without requiring no-wrap", () => {
   const { body, columns, panels, updateScrollbar } = setup({});
-  body.classList.toggle("no-wrap", true);
   columns.value = "0";
   columns.dispatch("change");
-  panels.children = [{}, {}, {}];
+  panels.children = Array.from({ length: 13 }, () => ({}));
 
   updateScrollbar();
 
   const panelWidth = Number.parseFloat(panels.style.properties.get("--panel-width"));
-  assert.equal(panelWidth, (panels.clientWidth - 8) / 3);
+  assert.equal(panelWidth, (panels.clientWidth - 4 * 12) / 13);
+  assert.equal(body.classList.contains("no-wrap"), false);
+});
+
+test("disables no-wrap while auto cols is selected and restores it afterward", () => {
+  const { columns, document } = setup({ noWrap: "true" });
+  const noWrap = document.querySelector("#flag-no-wrap");
+  assert.equal(noWrap.checked, true);
+  assert.equal(noWrap.disabled, false);
+
+  columns.value = "0";
+  columns.dispatch("change");
+  assert.equal(noWrap.checked, true);
+  assert.equal(noWrap.disabled, true);
+
+  columns.value = "4";
+  columns.dispatch("change");
+  assert.equal(noWrap.checked, true);
+  assert.equal(noWrap.disabled, false);
 });
 
 test("migrates and restores subfolder stacking preferences", () => {
@@ -335,11 +353,12 @@ test("persists subfolder stacking when the checkbox changes", () => {
   }
 });
 
-test("fit panel height disables the saved row limit without changing its displayed value", () => {
+test("fit panel height disables the saved bookmark limit without changing its displayed value", () => {
   const { body, storage, rows, rowChoices, modes } = setup({ maxRows: "10", fitPanelHeight: "false" });
   assert.equal(rowChoices[10].checked, true);
   assert.equal(rows.disabled, false);
   assert.equal(body.classList.contains("limit-rows"), true);
+  assert.equal(body.style.properties.get("--bookmark-limit"), "10");
   assert.equal(modes.row.checked, true);
 
   modes.page.checked = true;
@@ -347,13 +366,16 @@ test("fit panel height disables the saved row limit without changing its display
   assert.equal(rowChoices[10].checked, true);
   assert.equal(rows.disabled, true);
   assert.equal(body.classList.contains("limit-rows"), false);
-  assert.equal(storage.get("maxRows"), "10");
+  assert.equal(body.style.properties.has("--bookmark-limit"), false);
+  assert.equal(storage.get("bookmarkLimit"), "10");
+  assert.equal(storage.has("maxRows"), false);
 
   modes.row.checked = true;
   modes.row.dispatch("change");
   assert.equal(rowChoices[10].checked, true);
   assert.equal(rows.disabled, false);
   assert.equal(body.classList.contains("limit-rows"), true);
+  assert.equal(body.style.properties.get("--bookmark-limit"), "10");
 });
 
 test("restores disabled row control and saved value when fit panel height is already enabled", () => {
@@ -361,6 +383,7 @@ test("restores disabled row control and saved value when fit panel height is alr
   assert.equal(rowChoices[20].checked, true);
   assert.equal(rows.disabled, true);
   assert.equal(body.classList.contains("limit-rows"), false);
+  assert.equal(body.style.properties.has("--bookmark-limit"), false);
   assert.equal(body.classList.contains("no-height-adjustment"), false);
   assert.equal(modes.page.checked, true);
 });
@@ -370,13 +393,15 @@ test("choosing a bookmark limit updates the saved setting and active limit", () 
   assert.equal(rowChoices[0].checked, true);
   rowChoices[30].checked = true;
   rowChoices[30].dispatch("change");
-  assert.equal(storage.get("maxRows"), "30");
+  assert.equal(storage.get("bookmarkLimit"), "30");
   assert.equal(body.classList.contains("limit-rows"), true);
+  assert.equal(body.style.properties.get("--bookmark-limit"), "30");
   assert.equal(rowChoices[0].checked, false);
   rowChoices[0].checked = true;
   rowChoices[0].dispatch("change");
-  assert.equal(storage.get("maxRows"), "0");
+  assert.equal(storage.has("bookmarkLimit"), false);
   assert.equal(body.classList.contains("limit-rows"), false);
+  assert.equal(body.style.properties.has("--bookmark-limit"), false);
 });
 
 test("keeps the existing content-height preference and persists height mode changes", () => {

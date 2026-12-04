@@ -33,14 +33,14 @@ Screenshots use sample bookmarks and placeholder favicons, not personal data.
 
 ## Layout options
 
-Choose **4**, **8**, **12**, or **Unlimited** columns. **Unlimited** automatically fits as many columns as possible across the page, sharing the available width and wrapping as needed.
+Choose **4**, **8**, **12**, or **auto cols**. **auto cols** keeps all panels in one row and adjusts their widths to fit the available page width.
 
 The **Options** menu also provides:
 
 - **Search** - enable **Keep folders** to keep folder panels visible while filtering (panels without matches transition to a darker background), or **No animation** to disable panel transitions.
 - **Panel height** - choose **Content height**, **Fit panels to row height**, or **Fit panels to page height**. The page-height option scrolls long bookmark lists inside their panels and disables the bookmark limit without changing its selected value. When panels cannot fit at their minimum height, the page scrolls vertically.
 - **Panel layout** - enable **No wrap** for one horizontal row, or **Subfolder stacking** to stack related folders in the same column.
-- **Bookmarks per panel** - set the visible bookmark limit to **10**, **20**, **30**, or **Unlimited**.
+- **Bookmarks per panel** - set the visible bookmark limit to **10**, **20**, **30**, or **no limit**.
 
 ## Installation
 

@@ -15,7 +15,7 @@ Features
 - Keep folders: keep non-matching folders visible while searching.
 - Edit mode: drag and drop bookmarks between folders, add folders, rename, and delete.
 - When a dropped URL has no title, use the title of a matching open tab for the new bookmark.
-- Layout options: 4/8/12 columns, bookmarks per panel (10/20/30 or unlimited), panel height modes, and a single scrolling row.
+- Layout options: 4/8/12 columns, bookmarks per panel (10/20/30 or no limit), panel height modes, and a single scrolling row.
 - Chrome-cached favicons with a fallback when unavailable.
 - Light and dark themes follow your system settings.
 - Bookmark management works locally without an account or tracking. Opening a website may require an internet connection.
