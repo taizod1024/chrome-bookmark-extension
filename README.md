@@ -21,6 +21,7 @@ Screenshots use sample bookmarks and placeholder favicons, not personal data.
 ## Features
 
 - Displays every folder under the bookmarks bar as a panel.
+- Lifts panels slightly on hover when using a mouse or trackpad.
 - Shows nested folder paths such as `Dev / Docs`.
 - Stacks subfolders under their top-level folder by default.
 - Searches bookmark titles, full folder paths, and URLs.

@@ -73,7 +73,7 @@ function setColumns(value) {
 function updatePagePanelHeight() {
   const toolbarHeight = $(".toolbar").getBoundingClientRect().height;
   const scrollbarHeight = panelScrollbar.getBoundingClientRect().height;
-  const availableHeight = window.innerHeight - toolbarHeight - scrollbarHeight - 12;
+  const availableHeight = window.innerHeight - toolbarHeight - scrollbarHeight - 16;
   const groups = [...panels.children];
   const panelStyles = getComputedStyle(panels);
   const rowGap = parseFloat(panelStyles.rowGap);
@@ -94,11 +94,13 @@ function updatePagePanelHeight() {
 function updateScrollbar() {
   panels.style.setProperty("--columns", String(columns));
   const panelCount = panels.children.length;
+  const panelStyles = getComputedStyle(panels);
+  const availableWidth = panels.clientWidth - parseFloat(panelStyles.paddingLeft) - parseFloat(panelStyles.paddingRight);
   const panelWidth = columns === 0
     ? panelCount > 0
-      ? Math.max(0, (panels.clientWidth - 4 * (panelCount - 1)) / panelCount)
+      ? Math.max(0, (availableWidth - 4 * (panelCount - 1)) / panelCount)
       : 160
-    : Math.max(100, (panels.clientWidth - 4 * (columns - 1)) / columns);
+    : Math.max(100, (availableWidth - 4 * (columns - 1)) / columns);
   panels.style.setProperty("--panel-width", `${panelWidth}px`);
   const scrollableWidth = Math.max(0, panels.scrollWidth - panels.clientWidth);
   panelScrollbarContent.style.width = `${panelScrollbar.clientWidth + scrollableWidth}px`;

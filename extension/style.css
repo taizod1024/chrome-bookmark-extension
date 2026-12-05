@@ -2,12 +2,13 @@
   --toolbar-background: #000;
   --toolbar-foreground: #fff;
   --surface-background: #fff;
+  --panel-background: #f8f8f8;
   --unmatched-panel-background: #d9d9d9;
   --unmatched-panel-header-background: #d9d9d9;
   --surface-foreground: #242d3d;
   --entry-title-color: #3e4a60;
   --bookmark-hover-background: #000;
-  --panel-hover-background: #e6e9f3;
+  --panel-hover-background: #fff;
   --fold-color: #e53935;
   --bookmark-hover-color: #fff;
   --tooltip-background: #000;
@@ -29,6 +30,7 @@
   --drop-border: #c3cbdb;
   --control-shadow: #dce1ed;
   --panel-shadow: #25355a08;
+  --panel-hover-shadow: #25355a55;
   --status-shadow: #25355a55;
   --scrollbar-thumb: #fff;
   --toolbar-button-width: 56px;
@@ -44,6 +46,7 @@
     --toolbar-background: #242424;
     --toolbar-foreground: #ededed;
     --surface-background: #2c2c2c;
+    --panel-background: #2c2c2c;
     --unmatched-panel-background: #151515;
     --unmatched-panel-header-background: #1c1c1c;
     --surface-foreground: #e8e8e8;
@@ -71,6 +74,7 @@
     --drop-border: #666;
     --control-shadow: #00000040;
     --panel-shadow: #00000025;
+    --panel-hover-shadow: #000000a0;
     --status-shadow: #00000066;
     --scrollbar-thumb: #999;
   }
@@ -114,7 +118,7 @@ main { padding: 0 0 4px; }
 .panel-scrollbar::-webkit-scrollbar { height: 12px; background: var(--toolbar-background); }
 .panel-scrollbar::-webkit-scrollbar-track { background: var(--toolbar-background); border: 1px solid var(--toolbar-background); }
 .panel-scrollbar::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border: 1px solid var(--toolbar-background); border-radius: 4px; }
-.panels { display: grid; grid-template-rows: auto; grid-auto-flow: column; grid-auto-columns: var(--panel-width, 160px); gap: 4px; align-items: start; overflow-x: auto; scrollbar-width: none; margin: 4px; }
+.panels { display: grid; grid-template-rows: auto; grid-auto-flow: column; grid-auto-columns: var(--panel-width, 160px); gap: 4px; align-items: start; overflow-x: auto; scrollbar-width: none; margin: 4px; padding: 4px 0 0 4px; }
 .panels::-webkit-scrollbar { display: none; }
 .panel-column { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .panel-column > .panel { width: 100%; }
@@ -124,15 +128,22 @@ body.fit-panel-height .panel-column > .panel { flex: 1 1 0; min-height: var(--fi
 body.fit-panel-height .entries { min-height: 0; overflow-y: auto; }
 body:not(.no-height-adjustment) .panels { align-items: stretch; }
 body:not(.no-height-adjustment) .panel-column > .panel:last-child { flex: 1; }
-.panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--surface-background); border: 1px solid var(--surface-border); border-radius: 6px; box-shadow: 0 3px 12px var(--panel-shadow); }
+.panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--panel-background); border: 1px solid var(--surface-border); border-radius: 6px; box-shadow: 0 3px 12px var(--panel-shadow); }
 .panel:hover { background: var(--panel-hover-background); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body:not(.no-animation) .panel:not(.no-matches) { transition: transform 160ms ease, box-shadow 160ms ease; }
+  body:not(.no-animation) .panel:not(.no-matches):hover { position: relative; z-index: 1; transform: translate(-4px, -4px); box-shadow: 0 14px 28px var(--panel-hover-shadow), 0 4px 10px var(--panel-hover-shadow); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .panel-column:hover { position: relative; z-index: 1; }
+}
 .panel.top-level { position: relative; }
 .panel.top-level::before { content: ""; position: absolute; top: -1px; left: -1px; width: 16px; height: 16px; background: var(--fold-color); clip-path: polygon(0 0, 100% 0, 0 100%); box-shadow: 1px 1px 2px var(--panel-shadow); pointer-events: none; }
 .panel-header { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 4px; border-bottom: 1px solid var(--header-border); }
 .panel.no-matches { background: var(--unmatched-panel-background); }
 .panel.no-matches .panel-header { background: var(--unmatched-panel-header-background); }
 .panel-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 11px; }
-.entries { flex: 1 1 auto; padding: 4px 2px; }
+.entries { flex: 1 1 auto; padding: 4px 2px 12px 2px; }
 body.limit-rows .entries { max-height: calc(var(--bookmark-limit) * 24px + 8px); overflow-y: auto; }
 .options { position: relative; }
 .options > summary { display: flex; align-items: center; gap: 6px; padding-left: 6px; list-style: none; }
