@@ -31,6 +31,7 @@ Screenshots use sample bookmarks and placeholder favicons, not personal data.
 - Adapts to the system's light or dark color scheme.
 - Opens bookmarks in a new tab and blocks unsafe `javascript:` and `data:` URLs.
 - Automatically reflects bookmark changes made in Chrome.
+- Saves clipboard content as bookmarks with the **Clip** button, and restores clipboard content across devices by syncing through bookmarks.
 
 ## Layout options
 
@@ -74,6 +75,7 @@ Select **Edit** to enable bookmark and folder controls. Changes are saved to Chr
 - Use **URL** to change a bookmark URL.
 - Use **ADD** to add a folder.
 - Use **DEL** to delete a bookmark or folder.
+- Use **Clip** to save your clipboard content as a bookmark. The content is encoded as a data URL and stored in the bookmarks bar. Opening a clipboard bookmark automatically restores the content to your clipboard.
 - Drag a bookmark or folder with the grip handle to move it.
 - Drop an item onto another item of the same kind to reorder it, or onto **FOLDER / BOOKMARK** to move it to the end of that folder. Dropping a bookmark on a folder name also moves it to the end of that folder.
 - Drag a URL from the browser onto a bookmark or the **FOLDER / BOOKMARK** drop area to create a bookmark, even outside Edit mode.
