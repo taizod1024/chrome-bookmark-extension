@@ -1,3 +1,5 @@
+const DATA_URL_PREFIX = "data:text/plain;base64,";
+
 export function bookmarkBar(tree) {
   return tree[0]?.children?.find((node) => node.folderType === "bookmarks-bar" || node.id === "1");
 }
@@ -147,7 +149,17 @@ export function panelHeaderDestination(root, sourceId, folderId, copy = false) {
 }
 
 export function bookmarkTooltipText(node, locale) {
-  const lines = node.title ? [node.title, node.url] : [node.url];
+  const isDataUrl = node.url && node.url.startsWith("data:text/plain;base64,");
+  let displayUrl = node.url;
+  if (isDataUrl) {
+    try {
+      const base64Data = node.url.substring(DATA_URL_PREFIX.length);
+      displayUrl = atob(base64Data);
+    } catch {
+      // If decoding fails, use the original URL
+    }
+  }
+  const lines = isDataUrl ? [displayUrl] : (node.title ? [node.title, displayUrl] : [displayUrl]);
   const formatDate = (time) => new Date(time).toLocaleDateString(locale);
   if (node.dateAdded) lines.push(`Added: ${formatDate(node.dateAdded)}`);
   return lines.join("\n");

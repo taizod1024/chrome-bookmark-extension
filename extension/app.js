@@ -11,6 +11,8 @@ let editing = false;
 let loadVersion = 0;
 let dragId = null;
 let busy = false;
+const DATA_URL_PREFIX = "data:text/plain;base64,";
+const CLIPBOARD_MAX_SIZE = 4000;
 const rowOptions = [10, 20, 30, 0];
 const storedBookmarkLimit = localStorage.getItem("bookmarkLimit") ?? localStorage.getItem("maxRows");
 let bookmarkLimit = rowOptions.includes(Number(storedBookmarkLimit)) ? Number(storedBookmarkLimit) : 0;
@@ -417,6 +419,21 @@ function addFolderButton(parent) {
 }
 
 function openBookmark(event, node) {
+  if (node.url.startsWith(DATA_URL_PREFIX)) {
+    event.preventDefault();
+    try {
+      const base64 = node.url.slice(DATA_URL_PREFIX.length);
+      const text = atob(base64);
+      navigator.clipboard.writeText(text).then(() => {
+        showStatus("Clipboard content restored to clipboard!");
+      }).catch(() => {
+        showStatus("Failed to copy to clipboard.", true);
+      });
+    } catch {
+      showStatus("Failed to decode clipboard data.", true);
+    }
+    return;
+  }
   if (!isSafeBookmarkUrl(node.url)) {
     event.preventDefault();
     showStatus("This URL is invalid or unsafe and cannot be opened.", true);
@@ -425,6 +442,7 @@ function openBookmark(event, node) {
 
 function bookmarkIcon(url) {
   const fallback = () => element("span", "entry-icon", "◆");
+  if (url.startsWith(DATA_URL_PREFIX)) return element("span", "entry-icon", "📋");
   if (!isSafeBookmarkUrl(url)) return fallback();
   const icon = element("img", "entry-icon favicon");
   icon.alt = "";
@@ -633,6 +651,32 @@ $("#edit-toggle").addEventListener("click", () => {
   setEditing(!editing);
   showStatus(editing ? "Drag items onto their destination. Use the drop area at the end to move an item into a folder." : "");
   render();
+});
+$("#clipboard-button").addEventListener("click", async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    const textSize = new Blob([text]).size;
+    if (textSize > CLIPBOARD_MAX_SIZE) {
+      showStatus(`Clipboard content is too large (${Math.round(textSize / 1024)}KB). Maximum is 4KB.`, true);
+      return;
+    }
+    const base64 = btoa(text);
+    const dataUrl = `${DATA_URL_PREFIX}${base64}`;
+    if (bar) {
+      const firstLine = text.split('\n')[0].substring(0, 100);
+      const title = `clip: ${firstLine}`;
+      const created = await chrome.bookmarks.create({
+        parentId: bar.id,
+        title,
+        url: dataUrl
+      });
+      showStatus("Clipboard saved to bookmarks!");
+      await loadBookmarks();
+      highlightItem(created.id);
+    }
+  } catch (error) {
+    showStatus("Failed to read clipboard or save bookmark.", true);
+  }
 });
 // The query is kept out of the URL and tab title so it does not end up in browser history.
 search.addEventListener("input", render);
