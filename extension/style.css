@@ -110,10 +110,9 @@ h1 { font-size: 16px; line-height: 1; letter-spacing: .02em; }
 .select:not(:disabled):hover { background-color: var(--select-hover-background); }
 .select:disabled { opacity: .5; cursor: default; }
 .select option { background: var(--surface-background); color: var(--surface-foreground); }
-.edit-toggle { border: 0; border-radius: 5px; padding: 6px 8px; color: white; background: #596fe2; font-size: 12px; font-weight: 600; }
-.edit-toggle { width: var(--toolbar-button-width); margin: 0; padding-right: 12px; padding-left: 12px; }
+.edit-toggle { border: 0; border-radius: 5px; padding: 6px 8px; color: white; background: #596fe2; font-size: 12px; font-weight: 600; width: var(--toolbar-button-width); margin: 0; padding-right: 12px; padding-left: 12px; }
 .edit-toggle[aria-pressed="true"] { background: #b23b45; }
-#clipboard-button { background: #808080; width: auto; margin-left: 0; }
+#clipboard-button { background: #808080; }
 #clipboard-button:hover { background: #707070; }
 main { padding: 0 0 4px; }
 .summary { color: var(--summary-text); font-size: 12px; line-height: 1; margin: 0; white-space: nowrap; flex-shrink: 0; }

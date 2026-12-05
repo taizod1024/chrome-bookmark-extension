@@ -36,6 +36,12 @@ function showStatus(message, isError = false) {
   if (message) statusTimer = setTimeout(() => { status.hidden = true; }, isError ? 4000 : 2000);
 }
 
+function clearSearch() {
+  search.value = "";
+  search.dispatchEvent(new Event("input"));
+  search.focus();
+}
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (tag === "button") node.tabIndex = -1;
@@ -695,18 +701,12 @@ $("#clipboard-button").addEventListener("click", async () => {
 });
 // The query is kept out of the URL and tab title so it does not end up in browser history.
 search.addEventListener("input", render);
-$("#search-clear").addEventListener("click", () => {
-  search.value = "";
-  search.dispatchEvent(new Event("input"));
-  search.focus();
-});
+$("#search-clear").addEventListener("click", clearSearch);
 chrome.runtime.onMessage.addListener((message) => {
   if (message?.type !== "clear-search") return;
   chrome.tabs.getCurrent().then((tab) => {
     if (tab?.id !== message.tabId) return;
-    search.value = "";
-    search.dispatchEvent(new Event("input"));
-    search.focus();
+    clearSearch();
   }).catch((error) => showStatus(`Failed to clear search: ${error.message}`, true));
 });
 
@@ -715,7 +715,8 @@ for (const name of ["onCreated", "onRemoved", "onChanged", "onMoved", "onChildre
 }
 const legacyStacking = localStorage.getItem("noSubfolderStacking");
 if (legacyStacking !== null) {
-  if (localStorage.getItem("subfolderStacking") === null) {
+  const subfolderStacking = localStorage.getItem("subfolderStacking");
+  if (subfolderStacking === null) {
     localStorage.setItem("subfolderStacking", String(legacyStacking !== "true"));
   }
   localStorage.removeItem("noSubfolderStacking");
