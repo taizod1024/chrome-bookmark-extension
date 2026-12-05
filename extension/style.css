@@ -34,7 +34,8 @@
   --status-shadow: #25355a55;
   --scrollbar-thumb: #fff;
   --toolbar-button-width: 56px;
-  --move-highlight: #9aabf4;
+  --move-highlight-from: #000;
+  --move-highlight-to: #f8f8f8;
   --fit-panel-min-height: 80px;
   color-scheme: light dark;
   font-family: "Segoe UI", "Yu Gothic UI", sans-serif;
@@ -77,6 +78,8 @@
     --panel-hover-shadow: #000000a0;
     --status-shadow: #00000066;
     --scrollbar-thumb: #999;
+    --move-highlight-from: #fff;
+    --move-highlight-to: #2c2c2c;
   }
 }
 * { box-sizing: border-box; }
@@ -190,7 +193,7 @@ body.auto-columns .panels { grid-auto-flow: column; grid-auto-columns: var(--pan
 body:not(.external-url-drag) .external-only-drop { display: none; }
 .drop-active { outline: 2px dashed #596fe2; outline-offset: -2px; background: #edf0ff; }
 .bookmark-entry.dragging, .panel-header.dragging { background-color: var(--move-highlight); }
-@keyframes move-highlight-fade { from { background-color: var(--move-highlight); } to { background-color: transparent; } }
+@keyframes move-highlight-fade { from { background-color: var(--move-highlight-from); } to { background-color: var(--move-highlight-to); } }
 body:not(.no-animation) .bookmark-entry.move-highlight, body:not(.no-animation) .panel-header.move-highlight { animation: move-highlight-fade 2.5s ease-out; }
 .status { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 10; max-width: min(480px, calc(100vw - 24px)); margin: 0; padding: 8px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--toolbar-background); color: var(--toolbar-foreground); font-size: 12px; border-radius: 6px; box-shadow: 0 4px 16px var(--status-shadow); }
 .status.error { color: #ffd2d5; }

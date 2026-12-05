@@ -663,10 +663,25 @@ $("#clipboard-button").addEventListener("click", async () => {
     const base64 = btoa(text);
     const dataUrl = `${DATA_URL_PREFIX}${base64}`;
     if (bar) {
+      let clipFolder = bar.children?.find((child) => child.title === "Clip" && child.url === undefined);
+      if (!clipFolder) {
+        const confirmed = confirm('Create "Clip" folder to save clipboard content?');
+        if (!confirmed) return;
+        clipFolder = await chrome.bookmarks.create({
+          parentId: bar.id,
+          title: "Clip"
+        });
+      }
+      const existingClip = (clipFolder.children || []).find((child) => child.url === dataUrl);
+      if (existingClip) {
+        showStatus("This clipboard content is already saved.");
+        highlightItem(existingClip.id);
+        return;
+      }
       const firstLine = text.split('\n')[0].substring(0, 100);
-      const title = `clip: ${firstLine}`;
+      const title = `Clip: ${firstLine}`;
       const created = await chrome.bookmarks.create({
-        parentId: bar.id,
+        parentId: clipFolder.id,
         title,
         url: dataUrl
       });
