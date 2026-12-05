@@ -89,6 +89,8 @@ When a dropped URL has no useful title, the extension checks matching open tabs 
 - `bookmarks` - read, create, move, rename, and delete bookmarks.
 - `favicon` - display each site's Chrome-fetched favicon.
 - `tabs` - match dropped URLs to open tabs and reuse their titles.
+- `clipboardRead` - read clipboard content when the **Clip** button is clicked to save clipboard text as a bookmark.
+- `clipboardWrite` - restore clipboard content when opening a clipboard bookmark to return the saved text to your clipboard.
 
 The extension uses `localStorage` for layout and option preferences. Bookmark and tab information is processed locally and is not transmitted by the extension. See the [privacy policy](store/privacy/privacy-policy.md).
 

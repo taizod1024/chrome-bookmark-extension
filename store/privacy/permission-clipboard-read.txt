@@ -1,0 +1,1 @@
+Required to implement the Clip button feature which allows users to save clipboard content as bookmarks. When the user clicks the Clip button, the extension reads the clipboard text and saves it as a bookmark URL encoded in base64 data format. The clipboard content is not transmitted or processed externally; all operations are local to the browser.

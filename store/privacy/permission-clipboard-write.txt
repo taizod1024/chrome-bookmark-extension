@@ -1,0 +1,1 @@
+Required to implement clipboard restoration for the Clip button feature. When the user opens a clipboard bookmark, the extension decodes the saved base64-encoded content and writes it back to the clipboard. This allows users to restore previously saved clipboard text across devices. No clipboard data is transmitted or processed externally; all operations are local to the browser.
