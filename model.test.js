@@ -183,7 +183,7 @@ test("builds a tooltip with the title, URL, and added date", () => {
 
 test("decodes escaped characters in bookmark tooltip URLs", () => {
   assert.equal(
-    bookmarkTooltipText({ url: "https://example.com/%E3%81%82%20b%3Fc" }),
+    bookmarkTooltipText({ url: "https://example.com/%25E3%2581%2582%2520b%253Fc" }),
     "https://example.com/あ b%3Fc",
   );
 });

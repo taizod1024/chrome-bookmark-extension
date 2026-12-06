@@ -160,7 +160,7 @@ export function bookmarkTooltipText(node, locale) {
     }
   } else if (displayUrl) {
     try {
-      displayUrl = decodeURI(displayUrl);
+      displayUrl = decodeURI(decodeURI(displayUrl));
     } catch {
       // If decoding fails, use the original URL
     }
