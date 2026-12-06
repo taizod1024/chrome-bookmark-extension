@@ -515,6 +515,9 @@ function renderPanel(folder, entries, isRoot, folderPath = "") {
 
 // Native title tooltips have a fixed browser delay, so names and URLs use an instant tooltip.
 let tooltip;
+let tooltipTarget;
+let tooltipFollowPanel;
+let tooltipFollowFrame;
 
 function tooltipElement() {
   if (!tooltip) {
@@ -533,35 +536,84 @@ function setTooltip(target, text) {
 function placeTooltip(target) {
   const margin = 8;
   const anchor = target.getBoundingClientRect();
-  const textAnchor = (target.querySelector(".entry-title") ?? target).getBoundingClientRect();
   const { width, height } = tooltip.getBoundingClientRect();
-  const paddingX = parseFloat(getComputedStyle(tooltip).paddingLeft) || 0;
-  // Bookmark rows show the tooltip anywhere on the row, aligned to the link text; folder names are centered.
   const centered = target.classList.contains("panel-title");
-  const desiredLeft = centered ? anchor.left + (anchor.width - width) / 2 : textAnchor.left - paddingX;
-  const left = Math.max(margin, Math.min(desiredLeft, window.innerWidth - width - margin));
-  const below = anchor.bottom + 8;
-  const top = below + height + margin > window.innerHeight ? Math.max(margin, anchor.top - height - 8) : below;
+  const rightOfBookmark = !centered;
+  const desiredLeft = centered
+    ? anchor.left + (anchor.width - width) / 2
+    : anchor.right + margin;
+  const leftOfBookmark = anchor.left - width - margin;
+  const preferredLeft = rightOfBookmark && desiredLeft + width > window.innerWidth - margin
+    ? leftOfBookmark
+    : desiredLeft;
+  const left = Math.max(margin, Math.min(preferredLeft, window.innerWidth - width - margin));
+  const below = anchor.bottom + margin;
+  const desiredTop = centered
+    ? below + height + margin > window.innerHeight ? anchor.top - height - margin : below
+    : anchor.top;
+  const top = Math.max(margin, Math.min(desiredTop, window.innerHeight - height - margin));
   tooltip.style.left = `${left}px`;
   tooltip.style.top = `${top}px`;
 }
+
+function stopTooltipFollow() {
+  if (tooltipFollowFrame !== undefined) cancelAnimationFrame(tooltipFollowFrame);
+  tooltipFollowFrame = undefined;
+  tooltipFollowPanel = undefined;
+}
+
+function hideTooltip() {
+  if (tooltip) tooltip.hidden = true;
+  tooltipTarget = undefined;
+  stopTooltipFollow();
+}
+
+function followTooltip(panel) {
+  stopTooltipFollow();
+  tooltipFollowPanel = panel;
+  const updatePosition = () => {
+    if (!tooltip || tooltip.hidden || !tooltipTarget || !panel.contains(tooltipTarget)) {
+      stopTooltipFollow();
+      return;
+    }
+    placeTooltip(tooltipTarget);
+    tooltipFollowFrame = requestAnimationFrame(updatePosition);
+  };
+  updatePosition();
+}
+
+panels.addEventListener("transitionrun", (event) => {
+  if (event.propertyName === "transform" && tooltipTarget && event.target.contains(tooltipTarget)) {
+    followTooltip(event.target);
+  }
+});
+panels.addEventListener("transitionend", (event) => {
+  if (event.propertyName !== "transform" || event.target !== tooltipFollowPanel) return;
+  if (tooltipTarget && !tooltip.hidden) placeTooltip(tooltipTarget);
+  stopTooltipFollow();
+});
 
 panels.addEventListener("mouseover", (event) => {
   const target = event.target.closest("[data-tooltip]");
   // Edit-mode controls keep their own native titles.
   if (event.target.closest("button, .drag-handle")) {
-    if (tooltip) tooltip.hidden = true;
+    hideTooltip();
     return;
   }
   if (!target || !panels.contains(target) || dragId) return;
+  if (target.classList.contains("panel-title") && target.scrollWidth <= target.clientWidth) {
+    hideTooltip();
+    return;
+  }
+  tooltipTarget = target;
   tooltipElement().textContent = target.dataset.tooltip;
   tooltip.hidden = false;
   placeTooltip(target);
 });
 panels.addEventListener("mouseout", (event) => {
-  if (tooltip && !event.relatedTarget?.closest?.("[data-tooltip]")) tooltip.hidden = true;
+  if (!event.relatedTarget?.closest?.("[data-tooltip]")) hideTooltip();
 });
-for (const type of ["dragstart", "scroll", "click"]) document.addEventListener(type, () => { if (tooltip) tooltip.hidden = true; }, true);
+for (const type of ["dragstart", "scroll", "click"]) document.addEventListener(type, hideTooltip, true);
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let introPlayed = false;

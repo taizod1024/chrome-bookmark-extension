@@ -158,6 +158,12 @@ export function bookmarkTooltipText(node, locale) {
     } catch {
       // If decoding fails, use the original URL
     }
+  } else if (displayUrl) {
+    try {
+      displayUrl = decodeURI(displayUrl);
+    } catch {
+      // If decoding fails, use the original URL
+    }
   }
   const lines = isDataUrl ? [displayUrl] : (node.title ? [node.title, displayUrl] : [displayUrl]);
   const formatDate = (time) => new Date(time).toLocaleDateString(locale);

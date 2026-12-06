@@ -180,3 +180,10 @@ test("builds a tooltip with the title, URL, and added date", () => {
   assert.equal(bookmarkTooltipText(node, "en-US"), "Example\nhttps://example.com/\nAdded: 1/15/2024");
   assert.equal(bookmarkTooltipText({ url: "https://example.com/" }, "en-US"), "https://example.com/");
 });
+
+test("decodes escaped characters in bookmark tooltip URLs", () => {
+  assert.equal(
+    bookmarkTooltipText({ url: "https://example.com/%E3%81%82%20b%3Fc" }),
+    "https://example.com/あ b%3Fc",
+  );
+});

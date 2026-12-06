@@ -25,6 +25,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
         setProperty(name, value) { this.properties.set(name, value); },
         removeProperty(name) { this.properties.delete(name); },
       },
+      setAttribute(name, value) { this[name] = value; },
       getBoundingClientRect: () => ({ height: 0 }),
       addEventListener: (name, listener) => listeners.set(name, listener),
       dispatchEvent(event) {
@@ -81,7 +82,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
       observe() {}
     },
     matchMedia: () => reducedMotion,
-    getComputedStyle: element => ({ backgroundColor: element.backgroundColor, rowGap: "4px", getPropertyValue: () => "80px" }),
+    getComputedStyle: element => ({ backgroundColor: element.backgroundColor, paddingLeft: "0px", paddingRight: "0px", rowGap: "4px", getPropertyValue: () => "80px" }),
     panelColumns,
     visibleBookmarkPanels: () => [],
   });
