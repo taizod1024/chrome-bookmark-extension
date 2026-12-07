@@ -85,17 +85,12 @@ function updatePagePanelHeight() {
   const groups = [...panels.children];
   const panelStyles = getComputedStyle(panels);
   const rowGap = parseFloat(panelStyles.rowGap);
-  const minPanelHeight = parseFloat(panelStyles.getPropertyValue("--fit-panel-min-height"));
   const groupsPerRow = document.body.classList.contains("no-wrap") || columns === 0
     ? Math.max(1, groups.length)
     : columns;
   const rows = Math.max(1, Math.ceil(groups.length / groupsPerRow));
   const rowHeight = Math.max(0, (availableHeight - (rows - 1) * rowGap) / rows);
-  const rowHeights = Array.from({ length: rows }, (_, index) => {
-    const minHeight = Math.max(0, ...groups.slice(index * groupsPerRow, (index + 1) * groupsPerRow)
-      .map((group) => group.childElementCount * minPanelHeight + Math.max(0, group.childElementCount - 1) * parseFloat(getComputedStyle(group).rowGap)));
-    return `${Math.max(rowHeight, minHeight)}px`;
-  });
+  const rowHeights = Array.from({ length: rows }, () => `${rowHeight}px`);
   panels.style.setProperty("--page-panel-rows", rowHeights.join(" "));
 }
 

@@ -60,7 +60,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     ...Object.fromEntries(["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"].map(name => [name, { addListener() {} }])),
   };
   const createdBookmarks = [];
-  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar, addDroppedBookmark, setEditing, isEditing, replaceLoadBookmarks } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar, addDroppedBookmark, setEditing, isEditing: () => editing, replaceLoadBookmarks: replacement => { loadBookmarks = replacement; } });`, {
+  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing, replaceLoadBookmarks } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing: () => editing, replaceLoadBookmarks: replacement => { loadBookmarks = replacement; } });`, {
     document,
     window: { innerHeight: 800, addEventListener() {}, prompt: () => "Renamed bookmark" },
     chrome: { bookmarks, runtime: { onMessage: { addListener() {} } } },
@@ -95,6 +95,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     animatePanels,
     setBar,
     updateScrollbar,
+    updatePagePanelHeight,
     addDroppedBookmark,
     setEditing,
     isEditing,
@@ -387,6 +388,13 @@ test("restores disabled row control and saved value when fit panel height is alr
   assert.equal(body.style.properties.has("--bookmark-limit"), false);
   assert.equal(body.classList.contains("no-height-adjustment"), false);
   assert.equal(modes.page.checked, true);
+});
+
+test("keeps page-fit rows within the viewport when columns contain stacked panels", () => {
+  const { panels, updatePagePanelHeight } = setup({});
+  panels.children = Array.from({ length: 16 }, () => ({ childElementCount: 5 }));
+  updatePagePanelHeight();
+  assert.equal(panels.style.properties.get("--page-panel-rows"), "390px 390px");
 });
 
 test("choosing a bookmark limit updates the saved setting and active limit", () => {

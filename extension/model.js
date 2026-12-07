@@ -1,7 +1,7 @@
 const DATA_URL_PREFIX = "data:text/plain;base64,";
 
 export function bookmarkBar(tree) {
-  return tree[0]?.children?.find((node) => node.folderType === "bookmarks-bar" || node.id === "1");
+  return tree[0]?.children?.find(node => node.folderType === "bookmarks-bar" || node.id === "1");
 }
 
 export function folderPanels(root) {
@@ -32,8 +32,8 @@ export function panelColumns(panels, stackSubfolders = true) {
 export function matchesEntry(node, query, panelTitle = "") {
   const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return true;
-  const fields = [panelTitle, node.title, node.url || ""].map((value) => value.toLocaleLowerCase());
-  return terms.every((term) => fields.some((value) => value.includes(term)));
+  const fields = [panelTitle, node.title, node.url || ""].map(value => value.toLocaleLowerCase());
+  return terms.every(term => fields.some(value => value.includes(term)));
 }
 
 export function visibleBookmarkPanels(root, query, keepFolders = false) {
@@ -41,14 +41,14 @@ export function visibleBookmarkPanels(root, query, keepFolders = false) {
   const showEmpty = keepFolders || !query.trim();
   for (const { folder, path, group } of folderPanels(root)) {
     const folderPath = path.join(" / ");
-    const entries = (folder.children || []).filter((node) => node.url !== undefined);
-    const visibleEntries = entries.filter((node) => matchesEntry(node, query, folderPath));
+    const entries = (folder.children || []).filter(node => node.url !== undefined);
+    const visibleEntries = entries.filter(node => matchesEntry(node, query, folderPath));
     if (showEmpty || visibleEntries.length) {
       panels.push({ folder, path: folderPath, group, entries, visibleEntries, isRoot: false });
     }
   }
-  const entries = (root.children || []).filter((node) => node.url !== undefined);
-  const visibleEntries = entries.filter((node) => matchesEntry(node, query));
+  const entries = (root.children || []).filter(node => node.url !== undefined);
+  const visibleEntries = entries.filter(node => matchesEntry(node, query));
   if (showEmpty || visibleEntries.length) {
     panels.push({ folder: root, path: "", group: root.id, entries, visibleEntries, isRoot: true });
   }
@@ -74,8 +74,10 @@ export function isSafeBookmarkUrl(url) {
 }
 
 export function bookmarkFromDrop(uriList, plainText, title = "") {
-  const uri = uriList.split(/\r?\n/).map((line) => line.trim())
-    .find((line) => line && !line.startsWith("#"));
+  const uri = uriList
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .find(line => line && !line.startsWith("#"));
   const url = uri || plainText.trim();
   if (!isSafeBookmarkUrl(url)) throw new Error("The dropped item is not a valid, safe URL.");
   const text = plainText.trim();
@@ -85,7 +87,7 @@ export function bookmarkFromDrop(uriList, plainText, title = "") {
 
 export function bookmarkDropIndex(children, beforeId) {
   if (!beforeId) return children.length;
-  const index = children.findIndex((child) => child.id === beforeId && child.url !== undefined);
+  const index = children.findIndex(child => child.id === beforeId && child.url !== undefined);
   if (index < 0) throw new Error("Destination bookmark not found.");
   return index;
 }
@@ -107,16 +109,14 @@ function resolveMoveDestination(root, sourceId, parentId, beforeId, copy = false
     return { error: "A folder cannot be moved into itself or one of its descendants.", move: null };
   }
   const children = parent.children || [];
-  const targetIndex = beforeId ? children.findIndex((child) => child.id === beforeId) : children.length;
+  const targetIndex = beforeId ? children.findIndex(child => child.id === beforeId) : children.length;
   if (targetIndex < 0) return { error: "Destination item not found.", move: null };
   const target = beforeId ? children[targetIndex] : null;
   if (target && (source.url === undefined) !== (target.url === undefined)) {
     return { error: "Bookmarks and folders cannot be reordered together.", move: null };
   }
   if (copy) return { error: null, move: { parentId, index: targetIndex } };
-  const oldIndex = source.parentId === parentId
-    ? children.findIndex((child) => child.id === sourceId)
-    : -1;
+  const oldIndex = source.parentId === parentId ? children.findIndex(child => child.id === sourceId) : -1;
   if (source.parentId === parentId) {
     if (oldIndex < 0) return { error: "Source position not found.", move: null };
   }
@@ -160,13 +160,13 @@ export function bookmarkTooltipText(node, locale) {
     }
   } else if (displayUrl) {
     try {
-      displayUrl = decodeURI(decodeURI(displayUrl));
+      displayUrl = decodeURI(decodeURI(decodeURI(displayUrl)));
     } catch {
       // If decoding fails, use the original URL
     }
   }
-  const lines = isDataUrl ? [displayUrl] : (node.title ? [node.title, displayUrl] : [displayUrl]);
-  const formatDate = (time) => new Date(time).toLocaleDateString(locale);
+  const lines = isDataUrl ? [displayUrl] : node.title ? [node.title, displayUrl] : [displayUrl];
+  const formatDate = time => new Date(time).toLocaleDateString(locale);
   if (node.dateAdded) lines.push(`Added: ${formatDate(node.dateAdded)}`);
   return lines.join("\n");
 }
