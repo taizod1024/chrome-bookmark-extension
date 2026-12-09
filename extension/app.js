@@ -511,8 +511,6 @@ function renderPanel(folder, entries, isRoot, folderPath = "") {
 // Native title tooltips have a fixed browser delay, so names and URLs use an instant tooltip.
 let tooltip;
 let tooltipTarget;
-let tooltipFollowPanel;
-let tooltipFollowFrame;
 
 function tooltipElement() {
   if (!tooltip) {
@@ -528,65 +526,10 @@ function setTooltip(target, text) {
   target.setAttribute("aria-description", text);
 }
 
-function placeTooltip(target) {
-  const margin = 8;
-  const anchor = target.getBoundingClientRect();
-  const { width, height } = tooltip.getBoundingClientRect();
-  const centered = target.classList.contains("panel-title");
-  const rightOfBookmark = !centered;
-  const desiredLeft = centered
-    ? anchor.left + (anchor.width - width) / 2
-    : anchor.right + margin;
-  const leftOfBookmark = anchor.left - width - margin;
-  const preferredLeft = rightOfBookmark && desiredLeft + width > window.innerWidth - margin
-    ? leftOfBookmark
-    : desiredLeft;
-  const left = Math.max(margin, Math.min(preferredLeft, window.innerWidth - width - margin));
-  const below = anchor.bottom + margin;
-  const desiredTop = centered
-    ? below + height + margin > window.innerHeight ? anchor.top - height - margin : below
-    : anchor.top;
-  const top = Math.max(margin, Math.min(desiredTop, window.innerHeight - height - margin));
-  tooltip.style.left = `${left}px`;
-  tooltip.style.top = `${top}px`;
-}
-
-function stopTooltipFollow() {
-  if (tooltipFollowFrame !== undefined) cancelAnimationFrame(tooltipFollowFrame);
-  tooltipFollowFrame = undefined;
-  tooltipFollowPanel = undefined;
-}
-
 function hideTooltip() {
   if (tooltip) tooltip.hidden = true;
   tooltipTarget = undefined;
-  stopTooltipFollow();
 }
-
-function followTooltip(panel) {
-  stopTooltipFollow();
-  tooltipFollowPanel = panel;
-  const updatePosition = () => {
-    if (!tooltip || tooltip.hidden || !tooltipTarget || !panel.contains(tooltipTarget)) {
-      stopTooltipFollow();
-      return;
-    }
-    placeTooltip(tooltipTarget);
-    tooltipFollowFrame = requestAnimationFrame(updatePosition);
-  };
-  updatePosition();
-}
-
-panels.addEventListener("transitionrun", (event) => {
-  if (event.propertyName === "transform" && tooltipTarget && event.target.contains(tooltipTarget)) {
-    followTooltip(event.target);
-  }
-});
-panels.addEventListener("transitionend", (event) => {
-  if (event.propertyName !== "transform" || event.target !== tooltipFollowPanel) return;
-  if (tooltipTarget && !tooltip.hidden) placeTooltip(tooltipTarget);
-  stopTooltipFollow();
-});
 
 panels.addEventListener("mouseover", (event) => {
   const target = event.target.closest("[data-tooltip]");
@@ -603,7 +546,6 @@ panels.addEventListener("mouseover", (event) => {
   tooltipTarget = target;
   tooltipElement().textContent = target.dataset.tooltip;
   tooltip.hidden = false;
-  placeTooltip(target);
 });
 panels.addEventListener("mouseout", (event) => {
   if (!event.relatedTarget?.closest?.("[data-tooltip]")) hideTooltip();
