@@ -7,6 +7,7 @@
   --unmatched-panel-header-background: #d9d9d9;
   --surface-foreground: #242d3d;
   --entry-title-color: #3e4a60;
+  --used-bookmark-indicator: #e0e0e0;
   --bookmark-hover-background: #000;
   --panel-hover-background: #fff;
   --fold-color: #e53935;
@@ -52,6 +53,7 @@
     --unmatched-panel-header-background: #1c1c1c;
     --surface-foreground: #e8e8e8;
     --entry-title-color: #d4d4d4;
+    --used-bookmark-indicator: #1a1a1a;
     --bookmark-hover-background: #fff;
     --panel-hover-background: #484848;
     --fold-color: #e53935;
@@ -181,7 +183,7 @@ body.auto-columns .panels { grid-auto-flow: column; grid-auto-columns: var(--pan
 .entry.bookmark-open, .entry.bookmark-used-today:not(.bookmark-open) { position: relative; margin-bottom: 1px; padding-right: 14px; }
 .entry.bookmark-open::after, .entry.bookmark-used-today:not(.bookmark-open)::after { position: absolute; top: 0; right: 0; bottom: 0; width: 4px; border-radius: 0 !important; content: ""; }
 .entry.bookmark-open::after { background: #e53935; }
-.entry.bookmark-used-today:not(.bookmark-open)::after { background: #e0e0e0; }
+.entry.bookmark-used-today:not(.bookmark-open)::after { background: var(--used-bookmark-indicator); }
 .entry:hover { border-radius: 0 !important; background: var(--bookmark-hover-background); }
 .entry:hover .entry-title { color: var(--bookmark-hover-color); }
 .entry-icon { flex-shrink: 0; color: var(--icon-muted); font-size: 9px; }

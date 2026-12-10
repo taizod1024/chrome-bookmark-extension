@@ -263,8 +263,11 @@ test("activates an existing tab instead of opening a duplicate bookmark", async 
     {
       openTabs: [{ id: 8, windowId: 3, url: "https://example.test/" }],
       createTab: async () => calls.push("create"),
-      updateTab: async (id, properties) => calls.push(["activate", id, properties.active]),
-      updateWindow: async (id, properties) => calls.push(["focus", id, properties.focused]),
+      updateTab: async (id, properties) => {
+        calls.push(["activate", id, properties.active]);
+        return { id, windowId: 7 };
+      },
+      updateWindow: async (id, properties) => calls.push(["focus", id, properties.focused, properties.state]),
     },
   );
   await refreshOpenBookmarkUrls();
@@ -273,11 +276,11 @@ test("activates an existing tab instead of opening a duplicate bookmark", async 
   await openBookmark({ type: "click", preventDefault: () => { prevented = true; } }, bookmark);
 
   assert.equal(prevented, true);
-  assert.deepEqual(calls, [["activate", 8, true], ["focus", 3, true]]);
+  assert.deepEqual(calls, [["activate", 8, true], ["focus", 7, true, undefined]]);
   assert.equal(isBookmarkUsedToday(bookmark.id), true);
 });
 
-test("opens a bookmark in the background and switches to it after one second", async () => {
+test("opens a bookmark immediately without a delayed tab switch", async () => {
   const calls = [];
   const delays = [];
   let prevented = false;
@@ -301,7 +304,6 @@ test("opens a bookmark in the background and switches to it after one second", a
         calls.push(["create", properties.url, properties.active]);
         return { id: 12, windowId: 3 };
       },
-      updateTab: async (id, properties) => calls.push(["activate", id, properties.active]),
       updateWindow: async (id, properties) => calls.push(["focus", id, properties.focused]),
     },
   );
@@ -310,11 +312,10 @@ test("opens a bookmark in the background and switches to it after one second", a
 
   assert.equal(prevented, true);
   assert.deepEqual(calls, [
-    ["create", "https://example.test/", false],
-    ["activate", 12, true],
+    ["create", "https://example.test/", true],
     ["focus", 3, true],
   ]);
-  assert.deepEqual(delays, [1000]);
+  assert.deepEqual(delays, []);
 });
 
 test("keeps middle-click navigation immediate", () => {

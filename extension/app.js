@@ -559,9 +559,7 @@ function openBookmark(event, node) {
 
 async function openBookmarkInNewTab(url) {
   try {
-    const tab = await chrome.tabs.create({ url, active: false });
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    await chrome.tabs.update(tab.id, { active: true });
+    const tab = await chrome.tabs.create({ url, active: true });
     if (tab.windowId !== undefined) {
       await chrome.windows.update(tab.windowId, { focused: true });
     }
@@ -572,9 +570,9 @@ async function openBookmarkInNewTab(url) {
 
 async function focusOpenBookmark(tab) {
   try {
-    await chrome.tabs.update(tab.id, { active: true });
-    if (tab.windowId !== undefined) {
-      await chrome.windows.update(tab.windowId, { focused: true });
+    const activeTab = await chrome.tabs.update(tab.id, { active: true });
+    if (activeTab.windowId !== undefined) {
+      await chrome.windows.update(activeTab.windowId, { focused: true });
     }
   } catch (error) {
     showStatus(`Failed to switch to the open bookmark: ${error.message}`, true);
