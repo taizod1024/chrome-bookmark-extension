@@ -1,4 +1,4 @@
-const DATA_URL_PREFIX = "data:text/plain;base64,";
+export const DATA_URL_PREFIX = "data:text/plain;base64,";
 
 export function bookmarkBar(tree) {
   return tree[0]?.children?.find(node => node.folderType === "bookmarks-bar" || node.id === "1");
@@ -149,7 +149,7 @@ export function panelHeaderDestination(root, sourceId, folderId, copy = false) {
 }
 
 export function bookmarkTooltipText(node, locale) {
-  const isDataUrl = node.url && node.url.startsWith("data:text/plain;base64,");
+  const isDataUrl = node.url && node.url.startsWith(DATA_URL_PREFIX);
   let displayUrl = node.url;
   if (isDataUrl) {
     try {

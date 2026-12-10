@@ -1,4 +1,4 @@
-import { bookmarkBar, bookmarkDropIndex, bookmarkFromDrop, bookmarkTooltipText, faviconUrl, findNode, isSafeBookmarkUrl, panelColumns, panelHeaderDestination, tryMoveDestination, visibleBookmarkPanels } from "./model.js";
+import { DATA_URL_PREFIX, bookmarkBar, bookmarkDropIndex, bookmarkFromDrop, bookmarkTooltipText, faviconUrl, findNode, isSafeBookmarkUrl, panelColumns, panelHeaderDestination, tryMoveDestination, visibleBookmarkPanels } from "./model.js";
 import { resolveDroppedTitle } from "./tab-title.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -13,7 +13,6 @@ let dragId = null;
 let busy = false;
 let openBookmarkTabs = new Map();
 let tabSyncVersion = 0;
-const DATA_URL_PREFIX = "data:text/plain;base64,";
 const DAILY_BOOKMARK_USAGE_KEY = "dailyBookmarkUsage";
 const CLIPBOARD_MAX_SIZE = 4000;
 const rowOptions = [10, 20, 30, 0];
@@ -104,7 +103,6 @@ function setBookmarkLimit(value) {
   if (value > 0) localStorage.setItem("bookmarkLimit", String(value));
   else localStorage.removeItem("bookmarkLimit");
   updateBookmarkLimitControl();
-  updateScrollbar();
 }
 
 function updateBookmarkLimitControl() {
@@ -147,12 +145,13 @@ function updateScrollbar() {
   panels.style.setProperty("--columns", String(columns));
   const panelCount = panels.children.length;
   const panelStyles = getComputedStyle(panels);
+  const columnGap = parseFloat(panelStyles.columnGap);
   const availableWidth = panels.clientWidth - parseFloat(panelStyles.paddingLeft) - parseFloat(panelStyles.paddingRight);
   const panelWidth = columns === 0
     ? panelCount > 0
-      ? Math.max(0, (availableWidth - 4 * (panelCount - 1)) / panelCount)
+      ? Math.max(0, (availableWidth - columnGap * (panelCount - 1)) / panelCount)
       : 160
-    : Math.max(100, (availableWidth - 4 * (columns - 1)) / columns);
+    : Math.max(100, (availableWidth - columnGap * (columns - 1)) / columns);
   panels.style.setProperty("--panel-width", `${panelWidth}px`);
   const scrollableWidth = Math.max(0, panels.scrollWidth - panels.clientWidth);
   panelScrollbarContent.style.width = `${panelScrollbar.clientWidth + scrollableWidth}px`;
@@ -900,8 +899,6 @@ for (const [id, key, className, fallback] of [
   checkbox.addEventListener("change", () => {
     localStorage.setItem(key, String(checkbox.checked));
     document.body.classList.toggle(className, checkbox.checked);
-    updatePagePanelHeight();
-    updateScrollbar();
     render();
   });
 }
@@ -915,8 +912,6 @@ function setPanelHeight(mode) {
   document.body.classList.toggle("fit-panel-height", fitPage);
   document.body.classList.toggle("no-height-adjustment", contentHeight);
   updateBookmarkLimitControl();
-  updatePagePanelHeight();
-  updateScrollbar();
   render();
 }
 for (const mode of ["content", "row", "page"]) {
@@ -927,7 +922,6 @@ for (const mode of ["content", "row", "page"]) {
   });
 }
 setPanelHeight(initialHeightMode);
-updatePagePanelHeight();
 window.addEventListener("resize", () => {
   updatePagePanelHeight();
   updateScrollbar();

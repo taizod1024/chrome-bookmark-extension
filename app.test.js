@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
-import { isSafeBookmarkUrl } from "./extension/model.js";
+import { DATA_URL_PREFIX, isSafeBookmarkUrl } from "./extension/model.js";
 
 const source = (await readFile(new URL("./extension/app.js", import.meta.url), "utf8")).replace(/^import .*;\r?\n/gm, "");
 
@@ -91,6 +91,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     URL,
     URLSearchParams,
     Event,
+    DATA_URL_PREFIX,
     bookmarkFromDrop: (url, plainText, title) => ({ url, title: title || plainText || "Original title" }),
     bookmarkDropIndex: () => 0,
     isSafeBookmarkUrl,
@@ -100,7 +101,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
       observe() {}
     },
     matchMedia: () => reducedMotion,
-    getComputedStyle: element => ({ backgroundColor: element.backgroundColor, paddingLeft: "0px", paddingRight: "0px", rowGap: "4px", getPropertyValue: () => "80px" }),
+    getComputedStyle: element => ({ backgroundColor: element.backgroundColor, paddingLeft: "0px", paddingRight: "0px", rowGap: "4px", columnGap: browser.columnGap || "4px", getPropertyValue: () => "80px" }),
     panelColumns,
     visibleBookmarkPanels: () => [],
   });
@@ -542,7 +543,7 @@ test("migrates saved column counts and uses eight columns by default", () => {
 });
 
 test("fits all auto-cols panels in one row without requiring no-wrap", () => {
-  const { body, columns, panels, updateScrollbar } = setup({});
+  const { body, columns, panels, updateScrollbar } = setup({}, "", undefined, undefined, undefined, { columnGap: "6px" });
   columns.value = "0";
   columns.dispatch("change");
   panels.children = Array.from({ length: 13 }, () => ({}));
@@ -550,7 +551,7 @@ test("fits all auto-cols panels in one row without requiring no-wrap", () => {
   updateScrollbar();
 
   const panelWidth = Number.parseFloat(panels.style.properties.get("--panel-width"));
-  assert.equal(panelWidth, (panels.clientWidth - 4 * 12) / 13);
+  assert.equal(panelWidth, (panels.clientWidth - 6 * 12) / 13);
   assert.equal(body.classList.contains("no-wrap"), false);
 });
 
