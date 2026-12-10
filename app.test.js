@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
+import { isSafeBookmarkUrl } from "./extension/model.js";
 
 const source = (await readFile(new URL("./extension/app.js", import.meta.url), "utf8")).replace(/^import .*;\r?\n/gm, "");
 
-function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTimeout }, reducedMotion = { matches: false }, panelColumns = () => []) {
+function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTimeout }, reducedMotion = { matches: false }, panelColumns = () => [], browser = {}) {
   const storage = new Map(Object.entries(initialStorage));
   const elements = new Map();
   function element() {
@@ -60,10 +61,10 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     ...Object.fromEntries(["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"].map(name => [name, { addListener() {} }])),
   };
   const createdBookmarks = [];
-  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing, replaceLoadBookmarks } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing: () => editing, replaceLoadBookmarks: replacement => { loadBookmarks = replacement; } });`, {
+  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing, replaceLoadBookmarks, openFolderBookmarks } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing: () => editing, replaceLoadBookmarks: replacement => { loadBookmarks = replacement; }, openFolderBookmarks });`, {
     document,
-    window: { innerHeight: 800, addEventListener() {}, prompt: () => "Renamed bookmark" },
-    chrome: { bookmarks, runtime: { onMessage: { addListener() {} } } },
+    window: { innerHeight: 800, addEventListener() {}, prompt: () => "Renamed bookmark", confirm: message => browser.confirm ? browser.confirm(message) : true },
+    chrome: { bookmarks, tabs: { create: async tab => browser.createTab ? browser.createTab(tab) : tab }, runtime: { onMessage: { addListener() {} } } },
     localStorage: {
       getItem: key => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value),
@@ -76,6 +77,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     Event,
     bookmarkFromDrop: (url, plainText, title) => ({ url, title: title || plainText || "Original title" }),
     bookmarkDropIndex: () => 0,
+    isSafeBookmarkUrl,
     resolveDroppedTitle: async bookmark => bookmark.title,
     ...timers,
     ResizeObserver: class {
@@ -97,6 +99,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     updateScrollbar,
     updatePagePanelHeight,
     addDroppedBookmark,
+    openFolderBookmarks,
     setEditing,
     isEditing,
     replaceLoadBookmarks,
@@ -109,6 +112,47 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     modes: Object.fromEntries(["content", "row", "page"].map(mode => [mode, elements.get(`#height-${mode}`)])),
   };
 }
+
+test("opens only direct safe bookmarks in background tabs after confirmation", async () => {
+  const confirmations = [];
+  const openedTabs = [];
+  const { openFolderBookmarks } = setup({}, "", { setTimeout, clearTimeout }, { matches: false }, () => [], {
+    confirm: message => {
+      confirmations.push(message);
+      return true;
+    },
+    createTab: async tab => openedTabs.push(tab),
+  });
+  const folder = {
+    title: "Work",
+    children: [
+      { url: "https://example.test/one" },
+      { url: "javascript:alert(1)" },
+      { title: "Nested folder", children: [{ url: "https://example.test/nested" }] },
+      { url: "https://example.test/two" },
+    ],
+  };
+
+  await openFolderBookmarks(folder);
+
+  assert.deepEqual(confirmations, ['Open 2 bookmarks from "Work" in new tabs?']);
+  assert.deepEqual(openedTabs.map(({ url, active }) => [url, active]), [
+    ["https://example.test/one", false],
+    ["https://example.test/two", false],
+  ]);
+});
+
+test("does not open folder bookmarks when confirmation is declined", async () => {
+  let opened = false;
+  const { openFolderBookmarks } = setup({}, "", { setTimeout, clearTimeout }, { matches: false }, () => [], {
+    confirm: () => false,
+    createTab: async () => { opened = true; },
+  });
+
+  await openFolderBookmarks({ title: "Work", children: [{ url: "https://example.test/" }] });
+
+  assert.equal(opened, false);
+});
 
 test("clears search text and returns focus to the search field", () => {
   const { document, search } = setup({});

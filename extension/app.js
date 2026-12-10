@@ -441,6 +441,21 @@ function openBookmark(event, node) {
   }
 }
 
+async function openFolderBookmarks(folder) {
+  const bookmarks = (folder.children || []).filter(node => node.url !== undefined && isSafeBookmarkUrl(node.url));
+  if (!bookmarks.length) {
+    showStatus("This folder has no bookmarks to open.");
+    return;
+  }
+  if (!window.confirm(`Open ${bookmarks.length} bookmarks from "${folder.title || "Untitled folder"}" in new tabs?`)) return;
+  try {
+    await Promise.all(bookmarks.map(bookmark => chrome.tabs.create({ url: bookmark.url, active: false })));
+    showStatus(`Opened ${bookmarks.length} bookmarks.`);
+  } catch (error) {
+    showStatus(`Failed to open bookmarks: ${error.message}`, true);
+  }
+}
+
 function bookmarkIcon(url) {
   const fallback = () => element("span", "entry-icon", "◆");
   if (url.startsWith(DATA_URL_PREFIX)) return element("span", "entry-icon", "📋");
@@ -487,7 +502,17 @@ function renderPanel(folder, entries, isRoot, folderPath = "") {
     if (!isRoot) header.append(makeHandle(folder));
     dropTarget(header, { folderHeaderId: folder.id });
   }
-  const title = element("h3", "panel-title", isRoot ? "Bookmarks bar" : folderPath);
+  const title = element("h3", "panel-title");
+  if (isRoot) {
+    title.textContent = "Bookmarks bar";
+  } else {
+    const openAllButton = element("button", "folder-open-button", folderPath);
+    openAllButton.type = "button";
+    openAllButton.tabIndex = 0;
+    openAllButton.title = `Open all bookmarks in ${folderPath}`;
+    openAllButton.addEventListener("click", () => openFolderBookmarks(folder));
+    title.append(openAllButton);
+  }
   setTooltip(title, title.textContent);
   header.append(title);
   if (editing) header.append(addFolderButton(folder));

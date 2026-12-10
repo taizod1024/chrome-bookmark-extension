@@ -153,6 +153,8 @@ body:not(.no-height-adjustment) .panel-column > .panel:last-child { flex: 1; }
 .panel.no-matches { background: var(--unmatched-panel-background); }
 .panel.no-matches .panel-header { background: var(--unmatched-panel-header-background); }
 .panel-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 11px; }
+.folder-open-button { width: 100%; padding: 0; overflow: hidden; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.folder-open-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .entries { flex: 1 1 auto; padding: 4px 2px 12px 2px; }
 body.limit-rows .entries { max-height: calc(var(--bookmark-limit) * 24px + 8px); overflow-y: auto; }
 .options { position: relative; }
