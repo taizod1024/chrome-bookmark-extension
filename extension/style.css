@@ -7,7 +7,7 @@
   --unmatched-panel-header-background: #d9d9d9;
   --surface-foreground: #242d3d;
   --entry-title-color: #3e4a60;
-  --used-bookmark-indicator: #e0e0e0;
+  --used-bookmark-indicator: #bdbdbd;
   --bookmark-hover-background: #000;
   --panel-hover-background: #fff;
   --fold-color: #e53935;
@@ -53,7 +53,7 @@
     --unmatched-panel-header-background: #1c1c1c;
     --surface-foreground: #e8e8e8;
     --entry-title-color: #d4d4d4;
-    --used-bookmark-indicator: #1a1a1a;
+    --used-bookmark-indicator: #111;
     --bookmark-hover-background: #fff;
     --panel-hover-background: #484848;
     --fold-color: #e53935;
@@ -136,7 +136,7 @@ body.fit-panel-height .panel-column > .panel { flex: 1 1 0; min-height: 0; }
 body.fit-panel-height .entries { min-height: 0; overflow-y: auto; }
 body:not(.no-height-adjustment) .panels { align-items: stretch; }
 body:not(.no-height-adjustment) .panel-column > .panel:last-child { flex: 1; }
-.panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--panel-background); border: 1px solid var(--surface-border); border-radius: 6px; box-shadow: 0 4px 18px var(--panel-shadow); }
+.panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--panel-background); border: 1px solid var(--surface-border); border-right: 0; border-left: 0; border-radius: 6px; box-shadow: 0 4px 18px var(--panel-shadow); }
 .panel:hover { background: var(--panel-hover-background); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   body:not(.no-animation) .panel:not(.no-matches) { transition: transform 160ms ease, box-shadow 160ms ease; }
@@ -157,7 +157,7 @@ body:not(.no-height-adjustment) .panel-column > .panel:last-child { flex: 1; }
 .panel-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 11px; }
 .folder-open-button { width: 100%; padding: 0; overflow: hidden; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .folder-open-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.entries { flex: 1 1 auto; padding: 4px 2px 12px 2px; }
+.entries { flex: 1 1 auto; padding: 4px 0 12px; }
 body.limit-rows .entries { max-height: calc(var(--bookmark-limit) * 24px + 8px); overflow-y: auto; }
 .options { position: relative; }
 .options > summary { display: flex; align-items: center; gap: 6px; padding-left: 6px; list-style: none; }
@@ -180,10 +180,10 @@ body:not(.no-wrap):not(.auto-columns) .panels { grid-auto-flow: row; grid-templa
 body.auto-columns .panels { grid-auto-flow: column; grid-auto-columns: var(--panel-width, 160px); overflow-x: hidden; }
 .entry { display: flex; align-items: center; gap: 4px; min-width: 0; height: 24px; padding: 4px 6px; border-radius: 0 !important; }
 .entry.editing-entry { padding-top: 2px; padding-right: 2px; padding-bottom: 2px; }
-.entry.bookmark-open, .entry.bookmark-used-today:not(.bookmark-open) { position: relative; margin-bottom: 1px; padding-right: 14px; }
-.entry.bookmark-open::after, .entry.bookmark-used-today:not(.bookmark-open)::after { position: absolute; top: 0; right: 0; bottom: 0; width: 4px; border-radius: 0 !important; content: ""; }
-.entry.bookmark-open::after { background: #e53935; }
-.entry.bookmark-used-today:not(.bookmark-open)::after { background: var(--used-bookmark-indicator); }
+.entry.bookmark-open, .entry.bookmark-used-today:not(.bookmark-open) { position: relative; margin-bottom: 1px; }
+.entry.bookmark-open::after, .entry.bookmark-used-today:not(.bookmark-open)::after { position: absolute; top: 0; right: 0; bottom: 0; width: 64px; border-radius: 0 !important; content: ""; pointer-events: none; }
+.entry.bookmark-open::after { background: linear-gradient(to left, #e53935 0%, rgba(229, 57, 53, .55) 25%, transparent 100%); }
+.entry.bookmark-used-today:not(.bookmark-open)::after { background: linear-gradient(to left, var(--used-bookmark-indicator) 0%, color-mix(in srgb, var(--used-bookmark-indicator) 55%, transparent) 25%, transparent 100%); }
 .entry:hover { border-radius: 0 !important; background: var(--bookmark-hover-background); }
 .entry:hover .entry-title { color: var(--bookmark-hover-color); }
 .entry-icon { flex-shrink: 0; color: var(--icon-muted); font-size: 9px; }
