@@ -17,6 +17,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
       clientWidth: 600,
       scrollWidth: 600,
       scrollLeft: 0,
+      querySelectorAll() { return []; },
       classList: {
         contains: name => classes.has(name),
         toggle: (name, enabled) => (enabled ? classes.add(name) : classes.delete(name)),
@@ -44,6 +45,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
   const document = {
     body,
     title: "Chrome Bookmark Extension",
+    createElement: () => element(),
     querySelectorAll() { return []; },
     querySelector(selector) {
       if (!elements.has(selector)) elements.set(selector, element());
@@ -61,10 +63,24 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     ...Object.fromEntries(["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"].map(name => [name, { addListener() {} }])),
   };
   const createdBookmarks = [];
-  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing, replaceLoadBookmarks, openFolderBookmarks } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing: () => editing, replaceLoadBookmarks: replacement => { loadBookmarks = replacement; }, openFolderBookmarks });`, {
+  const tabListeners = {};
+  const tabEvents = Object.fromEntries(["onCreated", "onUpdated", "onRemoved"].map(name => [name, {
+    addListener: listener => { tabListeners[name] = listener; },
+  }]));
+  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing, replaceLoadBookmarks, openFolderBookmarks, refreshOpenBookmarkUrls, isBookmarkOpen, openBookmark } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing: () => editing, replaceLoadBookmarks: replacement => { loadBookmarks = replacement; }, openFolderBookmarks, refreshOpenBookmarkUrls, isBookmarkOpen, openBookmark });`, {
     document,
     window: { innerHeight: 800, addEventListener() {}, prompt: () => "Renamed bookmark", confirm: message => browser.confirm ? browser.confirm(message) : true },
-    chrome: { bookmarks, tabs: { create: async tab => browser.createTab ? browser.createTab(tab) : tab }, runtime: { onMessage: { addListener() {} } } },
+    chrome: {
+      bookmarks,
+      tabs: {
+        ...tabEvents,
+        create: async tab => browser.createTab ? browser.createTab(tab) : tab,
+        query: async () => browser.openTabs || [],
+        update: async (id, properties) => browser.updateTab ? browser.updateTab(id, properties) : { id, ...properties },
+      },
+      windows: { update: async (id, properties) => browser.updateWindow ? browser.updateWindow(id, properties) : { id, ...properties } },
+      runtime: { onMessage: { addListener() {} } },
+    },
     localStorage: {
       getItem: key => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value),
@@ -100,6 +116,10 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     updatePagePanelHeight,
     addDroppedBookmark,
     openFolderBookmarks,
+    refreshOpenBookmarkUrls,
+    isBookmarkOpen,
+    openBookmark,
+    tabListeners,
     setEditing,
     isEditing,
     replaceLoadBookmarks,
@@ -152,6 +172,113 @@ test("does not open folder bookmarks when confirmation is declined", async () =>
   await openFolderBookmarks({ title: "Work", children: [{ url: "https://example.test/" }] });
 
   assert.equal(opened, false);
+});
+
+test("marks bookmarks open in tabs and updates the mark when tabs change", async () => {
+  const openTabs = [{ id: 1, url: "https://example.test/one" }];
+  const { refreshOpenBookmarkUrls, isBookmarkOpen, tabListeners } = setup(
+    {},
+    "",
+    { setTimeout, clearTimeout },
+    { matches: false },
+    () => [],
+    { openTabs },
+  );
+  const firstBookmark = { url: "https://EXAMPLE.test/one" };
+  const secondBookmark = { url: "https://example.test/two" };
+
+  await refreshOpenBookmarkUrls();
+  assert.equal(isBookmarkOpen(firstBookmark), true);
+  assert.equal(isBookmarkOpen(secondBookmark), false);
+
+  openTabs.splice(0, 1, { id: 2, pendingUrl: secondBookmark.url });
+  await tabListeners.onUpdated(2, { url: secondBookmark.url });
+  assert.equal(isBookmarkOpen(firstBookmark), false);
+  assert.equal(isBookmarkOpen(secondBookmark), true);
+
+  openTabs.length = 0;
+  await tabListeners.onRemoved(2);
+  assert.equal(isBookmarkOpen(secondBookmark), false);
+});
+
+test("updates open marks in place without replacing bookmark rows", async () => {
+  const openTabs = [{ id: 1, url: "https://example.test/" }];
+  const { refreshOpenBookmarkUrls, panels } = setup(
+    {},
+    "",
+    { setTimeout, clearTimeout },
+    { matches: false },
+    () => [],
+    { openTabs },
+  );
+  const classes = new Set();
+  const row = {
+    dataset: { bookmarkUrl: "https://example.test/" },
+    classList: {
+      toggle(name, enabled) {
+        if (enabled) classes.add(name);
+        else classes.delete(name);
+      },
+    },
+  };
+  panels.querySelectorAll = () => [row];
+
+  await refreshOpenBookmarkUrls();
+  assert.equal(classes.has("bookmark-open"), true);
+
+  openTabs.length = 0;
+  await refreshOpenBookmarkUrls();
+  assert.equal(classes.has("bookmark-open"), false);
+});
+
+test("activates an existing tab instead of opening a duplicate bookmark", async () => {
+  const calls = [];
+  let prevented = false;
+  const { openBookmark, refreshOpenBookmarkUrls } = setup(
+    {},
+    "",
+    { setTimeout, clearTimeout },
+    { matches: false },
+    () => [],
+    {
+      openTabs: [{ id: 8, windowId: 3, url: "https://example.test/" }],
+      createTab: async () => calls.push("create"),
+      updateTab: async (id, properties) => calls.push(["activate", id, properties.active]),
+      updateWindow: async (id, properties) => calls.push(["focus", id, properties.focused]),
+    },
+  );
+  await refreshOpenBookmarkUrls();
+
+  await openBookmark({ type: "click", preventDefault: () => { prevented = true; } }, { url: "https://example.test/" });
+
+  assert.equal(prevented, true);
+  assert.deepEqual(calls, [["activate", 8, true], ["focus", 3, true]]);
+});
+
+test("Ctrl-click on an already-open bookmark switches to its existing tab", async () => {
+  const calls = [];
+  let prevented = false;
+  const { openBookmark, refreshOpenBookmarkUrls } = setup(
+    {},
+    "",
+    { setTimeout, clearTimeout },
+    { matches: false },
+    () => [],
+    {
+      openTabs: [{ id: 8, windowId: 3, url: "https://example.test/" }],
+      updateTab: async (...args) => calls.push(args),
+    },
+  );
+  await refreshOpenBookmarkUrls();
+
+  await openBookmark({
+    type: "click",
+    ctrlKey: true,
+    preventDefault: () => { prevented = true; },
+  }, { url: "https://example.test/" });
+
+  assert.equal(prevented, true);
+  assert.deepEqual(calls.map(([id, properties]) => [id, properties.active]), [[8, true]]);
 });
 
 test("clears search text and returns focus to the search field", () => {

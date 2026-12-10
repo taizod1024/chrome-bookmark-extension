@@ -11,6 +11,8 @@ let editing = false;
 let loadVersion = 0;
 let dragId = null;
 let busy = false;
+let openBookmarkTabs = new Map();
+let tabSyncVersion = 0;
 const DATA_URL_PREFIX = "data:text/plain;base64,";
 const CLIPBOARD_MAX_SIZE = 4000;
 const rowOptions = [10, 20, 30, 0];
@@ -155,6 +157,43 @@ async function loadBookmarks() {
     render();
   } catch (error) {
     if (version === loadVersion) showStatus(`Failed to load bookmarks: ${error.message}`, true);
+  }
+}
+
+function bookmarkUrlKey(url) {
+  if (!url || !isSafeBookmarkUrl(url)) return null;
+  return new URL(url).href;
+}
+
+function isBookmarkOpen(bookmark) {
+  const url = bookmarkUrlKey(bookmark.url);
+  return url !== null && openBookmarkTabs.has(url);
+}
+
+function updateOpenBookmarkRows() {
+  for (const row of panels.querySelectorAll(".bookmark-entry")) {
+    const bookmarkIsOpen = isBookmarkOpen({ url: row.dataset.bookmarkUrl });
+    row.classList.toggle("bookmark-open", bookmarkIsOpen);
+  }
+}
+
+async function refreshOpenBookmarkUrls() {
+  const version = ++tabSyncVersion;
+  try {
+    const tabs = await chrome.tabs.query({});
+    if (version !== tabSyncVersion) return;
+    openBookmarkTabs = new Map();
+    for (const tab of tabs) {
+      const url = bookmarkUrlKey(tab.pendingUrl || tab.url);
+      if (url && tab.id !== undefined) {
+        const matchingTabs = openBookmarkTabs.get(url) || [];
+        matchingTabs.push(tab);
+        openBookmarkTabs.set(url, matchingTabs);
+      }
+    }
+    updateOpenBookmarkRows();
+  } catch (error) {
+    showStatus(`Failed to check open tabs: ${error.message}`, true);
   }
 }
 
@@ -438,6 +477,26 @@ function openBookmark(event, node) {
   if (!isSafeBookmarkUrl(node.url)) {
     event.preventDefault();
     showStatus("This URL is invalid or unsafe and cannot be opened.", true);
+    return;
+  }
+  if (event.type === "click") {
+    const url = bookmarkUrlKey(node.url);
+    const openTab = url && openBookmarkTabs.get(url)?.[0];
+    if (openTab) {
+      event.preventDefault();
+      return focusOpenBookmark(openTab);
+    }
+  }
+}
+
+async function focusOpenBookmark(tab) {
+  try {
+    await chrome.tabs.update(tab.id, { active: true });
+    if (tab.windowId !== undefined) {
+      await chrome.windows.update(tab.windowId, { focused: true });
+    }
+  } catch (error) {
+    showStatus(`Failed to switch to the open bookmark: ${error.message}`, true);
   }
 }
 
@@ -471,6 +530,9 @@ function bookmarkIcon(url) {
 function renderEntry(node) {
   const row = element("div", editing ? "entry bookmark-entry editing-entry" : "entry bookmark-entry");
   row.dataset.nodeId = node.id;
+  row.dataset.bookmarkUrl = node.url;
+  const bookmarkIsOpen = isBookmarkOpen(node);
+  row.classList.toggle("bookmark-open", bookmarkIsOpen);
   if (editing) row.append(makeHandle(node));
   dropTarget(row, { parentId: node.parentId, beforeId: node.id, acceptUrl: true });
   row.append(bookmarkIcon(node.url));
@@ -725,6 +787,12 @@ chrome.runtime.onMessage.addListener((message) => {
   }).catch((error) => showStatus(`Failed to clear search: ${error.message}`, true));
 });
 
+chrome.tabs.onCreated.addListener(() => refreshOpenBookmarkUrls());
+chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
+  if (changeInfo.url || changeInfo.status === "complete") return refreshOpenBookmarkUrls();
+});
+chrome.tabs.onRemoved.addListener(() => refreshOpenBookmarkUrls());
+
 for (const name of ["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"]) {
   chrome.bookmarks[name].addListener(loadBookmarks);
 }
@@ -787,3 +855,4 @@ document.addEventListener("keydown", (event) => { if (event.key === "Escape") op
 setBookmarkLimit(bookmarkLimit);
 setColumns(columns);
 loadBookmarks();
+refreshOpenBookmarkUrls();
