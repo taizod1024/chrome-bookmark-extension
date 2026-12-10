@@ -176,11 +176,13 @@ body:not(.no-wrap) .panel-scrollbar { display: none; }
 body.auto-columns .panel-scrollbar { display: none; }
 body:not(.no-wrap):not(.auto-columns) .panels { grid-auto-flow: row; grid-template-columns: repeat(var(--columns, 8), var(--panel-width, 160px)); overflow-x: hidden; }
 body.auto-columns .panels { grid-auto-flow: column; grid-auto-columns: var(--panel-width, 160px); overflow-x: hidden; }
-.entry { display: flex; align-items: center; gap: 4px; min-width: 0; height: 24px; padding: 4px 6px; border-radius: 4px; }
+.entry { display: flex; align-items: center; gap: 4px; min-width: 0; height: 24px; padding: 4px 6px; border-radius: 0 !important; }
 .entry.editing-entry { padding-top: 2px; padding-right: 2px; padding-bottom: 2px; }
-.entry.bookmark-open { position: relative; margin-bottom: 1px; padding-right: 14px; border-radius: 0 !important; }
-.entry.bookmark-open::after { position: absolute; top: 0; right: 0; bottom: 0; width: 4px; border-radius: 0 !important; background: #e53935; content: ""; }
-.entry:hover { border-radius: 0; background: var(--bookmark-hover-background); }
+.entry.bookmark-open, .entry.bookmark-used-today:not(.bookmark-open) { position: relative; margin-bottom: 1px; padding-right: 14px; }
+.entry.bookmark-open::after, .entry.bookmark-used-today:not(.bookmark-open)::after { position: absolute; top: 0; right: 0; bottom: 0; width: 4px; border-radius: 0 !important; content: ""; }
+.entry.bookmark-open::after { background: #e53935; }
+.entry.bookmark-used-today:not(.bookmark-open)::after { background: #e0e0e0; }
+.entry:hover { border-radius: 0 !important; background: var(--bookmark-hover-background); }
 .entry:hover .entry-title { color: var(--bookmark-hover-color); }
 .entry-icon { flex-shrink: 0; color: var(--icon-muted); font-size: 9px; }
 .favicon { width: 16px; height: 16px; object-fit: contain; }

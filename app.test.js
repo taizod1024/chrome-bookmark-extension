@@ -67,7 +67,7 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
   const tabEvents = Object.fromEntries(["onCreated", "onUpdated", "onRemoved"].map(name => [name, {
     addListener: listener => { tabListeners[name] = listener; },
   }]));
-  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing, replaceLoadBookmarks, openFolderBookmarks, refreshOpenBookmarkUrls, isBookmarkOpen, openBookmark } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing: () => editing, replaceLoadBookmarks: replacement => { loadBookmarks = replacement; }, openFolderBookmarks, refreshOpenBookmarkUrls, isBookmarkOpen, openBookmark });`, {
+  const { showStatus, snapshotPanels, animatePanels, setBar, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing, replaceLoadBookmarks, openFolderBookmarks, refreshOpenBookmarkUrls, isBookmarkOpen, isBookmarkUsedToday, markBookmarkUsedToday, openBookmark } = runInNewContext(`${source}\n({ showStatus, snapshotPanels, animatePanels, setBar: value => { bar = value; }, updateScrollbar, updatePagePanelHeight, addDroppedBookmark, setEditing, isEditing: () => editing, replaceLoadBookmarks: replacement => { loadBookmarks = replacement; }, openFolderBookmarks, refreshOpenBookmarkUrls, isBookmarkOpen, isBookmarkUsedToday, markBookmarkUsedToday, openBookmark });`, {
     document,
     window: { innerHeight: 800, addEventListener() {}, prompt: () => "Renamed bookmark", confirm: message => browser.confirm ? browser.confirm(message) : true },
     chrome: {
@@ -118,6 +118,8 @@ function setup(initialStorage, searchQuery = "", timers = { setTimeout, clearTim
     openFolderBookmarks,
     refreshOpenBookmarkUrls,
     isBookmarkOpen,
+    isBookmarkUsedToday,
+    markBookmarkUsedToday,
     openBookmark,
     tabListeners,
     setEditing,
@@ -201,6 +203,24 @@ test("marks bookmarks open in tabs and updates the mark when tabs change", async
   assert.equal(isBookmarkOpen(secondBookmark), false);
 });
 
+test("persists bookmarks used today and clears usage from a previous day", () => {
+  const { storage, isBookmarkUsedToday, markBookmarkUsedToday } = setup({});
+  const bookmark = { id: "42", url: "https://example.test/" };
+
+  assert.equal(isBookmarkUsedToday(bookmark.id), false);
+  markBookmarkUsedToday(bookmark);
+  assert.equal(isBookmarkUsedToday(bookmark.id), true);
+
+  const restored = setup(Object.fromEntries(storage));
+  assert.equal(restored.isBookmarkUsedToday(bookmark.id), true);
+
+  const stale = setup({
+    dailyBookmarkUsage: JSON.stringify({ date: "2000-01-01", ids: [bookmark.id] }),
+  });
+  assert.equal(stale.isBookmarkUsedToday(bookmark.id), false);
+  assert.deepEqual(JSON.parse(stale.storage.get("dailyBookmarkUsage")).ids, []);
+});
+
 test("updates open marks in place without replacing bookmark rows", async () => {
   const openTabs = [{ id: 1, url: "https://example.test/" }];
   const { refreshOpenBookmarkUrls, panels } = setup(
@@ -234,7 +254,7 @@ test("updates open marks in place without replacing bookmark rows", async () => 
 test("activates an existing tab instead of opening a duplicate bookmark", async () => {
   const calls = [];
   let prevented = false;
-  const { openBookmark, refreshOpenBookmarkUrls } = setup(
+  const { openBookmark, refreshOpenBookmarkUrls, isBookmarkUsedToday } = setup(
     {},
     "",
     { setTimeout, clearTimeout },
@@ -249,10 +269,74 @@ test("activates an existing tab instead of opening a duplicate bookmark", async 
   );
   await refreshOpenBookmarkUrls();
 
-  await openBookmark({ type: "click", preventDefault: () => { prevented = true; } }, { url: "https://example.test/" });
+  const bookmark = { id: "bookmark-8", url: "https://example.test/" };
+  await openBookmark({ type: "click", preventDefault: () => { prevented = true; } }, bookmark);
 
   assert.equal(prevented, true);
   assert.deepEqual(calls, [["activate", 8, true], ["focus", 3, true]]);
+  assert.equal(isBookmarkUsedToday(bookmark.id), true);
+});
+
+test("opens a bookmark in the background and switches to it after one second", async () => {
+  const calls = [];
+  const delays = [];
+  let prevented = false;
+  const timers = {
+    setTimeout(callback, delay) {
+      delays.push(delay);
+      callback();
+      return delays.length;
+    },
+    clearTimeout() {},
+  };
+  const { openBookmark } = setup(
+    {},
+    "",
+    timers,
+    { matches: false },
+    () => [],
+    {
+      openTabs: [],
+      createTab: async properties => {
+        calls.push(["create", properties.url, properties.active]);
+        return { id: 12, windowId: 3 };
+      },
+      updateTab: async (id, properties) => calls.push(["activate", id, properties.active]),
+      updateWindow: async (id, properties) => calls.push(["focus", id, properties.focused]),
+    },
+  );
+
+  await openBookmark({ type: "click", preventDefault: () => { prevented = true; } }, { id: "bookmark-12", url: "https://example.test/" });
+
+  assert.equal(prevented, true);
+  assert.deepEqual(calls, [
+    ["create", "https://example.test/", false],
+    ["activate", 12, true],
+    ["focus", 3, true],
+  ]);
+  assert.deepEqual(delays, [1000]);
+});
+
+test("keeps middle-click navigation immediate", () => {
+  const calls = [];
+  let prevented = false;
+  const { openBookmark } = setup(
+    {},
+    "",
+    { setTimeout, clearTimeout },
+    { matches: false },
+    () => [],
+    {
+      openTabs: [],
+      createTab: async properties => calls.push(properties),
+      updateTab: async (...args) => calls.push(args),
+    },
+  );
+
+  openBookmark({ type: "auxclick", button: 1, preventDefault: () => { prevented = true; } }, { id: "bookmark-middle", url: "https://example.test/" });
+
+  assert.equal(prevented, false);
+  assert.deepEqual(calls, []);
 });
 
 test("Ctrl-click on an already-open bookmark switches to its existing tab", async () => {
@@ -275,7 +359,7 @@ test("Ctrl-click on an already-open bookmark switches to its existing tab", asyn
     type: "click",
     ctrlKey: true,
     preventDefault: () => { prevented = true; },
-  }, { url: "https://example.test/" });
+  }, { id: "bookmark-ctrl", url: "https://example.test/" });
 
   assert.equal(prevented, true);
   assert.deepEqual(calls.map(([id, properties]) => [id, properties.active]), [[8, true]]);

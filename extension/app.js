@@ -14,6 +14,7 @@ let busy = false;
 let openBookmarkTabs = new Map();
 let tabSyncVersion = 0;
 const DATA_URL_PREFIX = "data:text/plain;base64,";
+const DAILY_BOOKMARK_USAGE_KEY = "dailyBookmarkUsage";
 const CLIPBOARD_MAX_SIZE = 4000;
 const rowOptions = [10, 20, 30, 0];
 const storedBookmarkLimit = localStorage.getItem("bookmarkLimit") ?? localStorage.getItem("maxRows");
@@ -37,6 +38,52 @@ function showStatus(message, isError = false) {
   status.hidden = !message;
   if (message) statusTimer = setTimeout(() => { status.hidden = true; }, isError ? 4000 : 2000);
 }
+
+function localDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+let bookmarkUsageDate = localDateKey();
+let usedBookmarkIds = new Set();
+
+function saveDailyBookmarkUsage() {
+  try {
+    localStorage.setItem(DAILY_BOOKMARK_USAGE_KEY, JSON.stringify({
+      date: bookmarkUsageDate,
+      ids: [...usedBookmarkIds],
+    }));
+  } catch (error) {
+    showStatus(`Failed to save today's bookmark usage: ${error.message}`, true);
+  }
+}
+
+function resetDailyBookmarkUsageIfNeeded() {
+  const today = localDateKey();
+  if (today === bookmarkUsageDate) return;
+  bookmarkUsageDate = today;
+  usedBookmarkIds = new Set();
+  saveDailyBookmarkUsage();
+}
+
+function loadDailyBookmarkUsage() {
+  const savedValue = localStorage.getItem(DAILY_BOOKMARK_USAGE_KEY);
+  if (savedValue) {
+    try {
+      const saved = JSON.parse(savedValue);
+      if (saved.date === bookmarkUsageDate) {
+        if (!Array.isArray(saved.ids) || !saved.ids.every(id => typeof id === "string")) {
+          throw new Error("Stored bookmark usage is invalid.");
+        }
+        usedBookmarkIds = new Set(saved.ids);
+      }
+    } catch (error) {
+      showStatus(`Failed to load today's bookmark usage: ${error.message}`, true);
+    }
+  }
+  saveDailyBookmarkUsage();
+}
+
+loadDailyBookmarkUsage();
 
 function clearSearch() {
   search.value = "";
@@ -170,10 +217,25 @@ function isBookmarkOpen(bookmark) {
   return url !== null && openBookmarkTabs.has(url);
 }
 
-function updateOpenBookmarkRows() {
+function isBookmarkUsedToday(bookmarkId) {
+  resetDailyBookmarkUsageIfNeeded();
+  return usedBookmarkIds.has(bookmarkId);
+}
+
+function markBookmarkUsedToday(bookmark) {
+  resetDailyBookmarkUsageIfNeeded();
+  if (usedBookmarkIds.has(bookmark.id)) return;
+  usedBookmarkIds.add(bookmark.id);
+  saveDailyBookmarkUsage();
+  updateBookmarkRows();
+}
+
+function updateBookmarkRows() {
+  resetDailyBookmarkUsageIfNeeded();
   for (const row of panels.querySelectorAll(".bookmark-entry")) {
     const bookmarkIsOpen = isBookmarkOpen({ url: row.dataset.bookmarkUrl });
     row.classList.toggle("bookmark-open", bookmarkIsOpen);
+    row.classList.toggle("bookmark-used-today", usedBookmarkIds.has(row.dataset.nodeId));
   }
 }
 
@@ -191,7 +253,7 @@ async function refreshOpenBookmarkUrls() {
         openBookmarkTabs.set(url, matchingTabs);
       }
     }
-    updateOpenBookmarkRows();
+    updateBookmarkRows();
   } catch (error) {
     showStatus(`Failed to check open tabs: ${error.message}`, true);
   }
@@ -461,6 +523,7 @@ function addFolderButton(parent) {
 function openBookmark(event, node) {
   if (node.url.startsWith(DATA_URL_PREFIX)) {
     event.preventDefault();
+    markBookmarkUsedToday(node);
     try {
       const base64 = node.url.slice(DATA_URL_PREFIX.length);
       const text = atob(base64);
@@ -479,6 +542,7 @@ function openBookmark(event, node) {
     showStatus("This URL is invalid or unsafe and cannot be opened.", true);
     return;
   }
+  if (event.type === "click" || (event.type === "auxclick" && event.button === 1)) markBookmarkUsedToday(node);
   if (event.type === "click") {
     const url = bookmarkUrlKey(node.url);
     const openTab = url && openBookmarkTabs.get(url)?.[0];
@@ -486,6 +550,23 @@ function openBookmark(event, node) {
       event.preventDefault();
       return focusOpenBookmark(openTab);
     }
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      return openBookmarkInNewTab(node.url);
+    }
+  }
+}
+
+async function openBookmarkInNewTab(url) {
+  try {
+    const tab = await chrome.tabs.create({ url, active: false });
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await chrome.tabs.update(tab.id, { active: true });
+    if (tab.windowId !== undefined) {
+      await chrome.windows.update(tab.windowId, { focused: true });
+    }
+  } catch (error) {
+    showStatus(`Failed to open bookmark: ${error.message}`, true);
   }
 }
 
@@ -533,6 +614,7 @@ function renderEntry(node) {
   row.dataset.bookmarkUrl = node.url;
   const bookmarkIsOpen = isBookmarkOpen(node);
   row.classList.toggle("bookmark-open", bookmarkIsOpen);
+  row.classList.toggle("bookmark-used-today", isBookmarkUsedToday(node.id));
   if (editing) row.append(makeHandle(node));
   dropTarget(row, { parentId: node.parentId, beforeId: node.id, acceptUrl: true });
   row.append(bookmarkIcon(node.url));
@@ -779,6 +861,9 @@ $("#clipboard-button").addEventListener("click", async () => {
 // The query is kept out of the URL and tab title so it does not end up in browser history.
 search.addEventListener("input", render);
 $("#search-clear").addEventListener("click", clearSearch);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) updateBookmarkRows();
+});
 chrome.runtime.onMessage.addListener((message) => {
   if (message?.type !== "clear-search") return;
   chrome.tabs.getCurrent().then((tab) => {
