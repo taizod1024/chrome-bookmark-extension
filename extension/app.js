@@ -978,7 +978,10 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const printable = event.key.length === 1 || event.key === "Backspace";
-  if (!printable || !document.activeElement.matches(FOCUS_ITEMS)) return;
+  if (!printable) return;
+  const active = document.activeElement;
+  const typingElsewhere = active.matches("input, select, textarea, [contenteditable]");
+  if (!active.matches(FOCUS_ITEMS) && (typingElsewhere || !panels.querySelector(".panel:hover"))) return;
   search.focus();
 });
 
