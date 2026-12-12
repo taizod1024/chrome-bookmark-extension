@@ -968,9 +968,8 @@ document.addEventListener("keydown", (event) => {
   if (!editing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   if (event.key !== "F2" && event.key !== "Delete") return;
   const current = document.activeElement;
-  if (!current || !current.matches(FOCUS_ITEMS)) return;
-  const row = current.closest(".bookmark-entry");
-  const button = row.querySelector(event.key === "F2" ? ".name-edit-button" : ".delete-button");
+  if (!current.matches(FOCUS_ITEMS)) return;
+  const button = current.closest(".bookmark-entry").querySelector(event.key === "F2" ? ".name-edit-button" : ".delete-button");
   if (!button) return;
   event.preventDefault();
   button.click();
@@ -979,27 +978,26 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const printable = event.key.length === 1 || event.key === "Backspace";
-  if (!printable || !document.activeElement?.matches(FOCUS_ITEMS)) return;
+  if (!printable || !document.activeElement.matches(FOCUS_ITEMS)) return;
   search.focus();
 });
 
 document.addEventListener("keydown", (event) => {
   if (!event.key.startsWith("Arrow") || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const current = document.activeElement;
-  if (!current || !current.matches(FOCUS_ITEMS)) {
-    const inField = current && current.matches("input, select, textarea");
-    if (inField && !(current === search && event.key === "ArrowDown")) return;
-    const panel = panels.querySelector(".panel:hover") || panels.querySelector(".panel .bookmark-entry")?.closest(".panel");
-    const first = panel && panel.querySelector(FOCUS_ITEMS);
+  if (!current.matches(FOCUS_ITEMS)) {
+    if (current.matches("input, select, textarea") && !(current === search && event.key === "ArrowDown")) return;
+    const first = panels.querySelector(`.panel:hover ${FOCUS_ITEMS}`) || panels.querySelector(FOCUS_ITEMS);
     if (!first) return;
     event.preventDefault();
     first.focus();
-    first.scrollIntoView({ block: "nearest", inline: "nearest" });
     return;
   }
   const rect = current.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
+  const vertical = event.key === "ArrowDown" || event.key === "ArrowUp";
+  const sign = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
   let best = null;
   let bestScore = Infinity;
   for (const candidate of panels.querySelectorAll(FOCUS_ITEMS)) {
@@ -1008,23 +1006,13 @@ document.addEventListener("keydown", (event) => {
     if (!r.width || !r.height) continue;
     const dx = r.left + r.width / 2 - cx;
     const dy = r.top + r.height / 2 - cy;
-    let score;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      const forward = event.key === "ArrowDown" ? dy : -dy;
-      if (forward <= 4) continue;
-      score = forward + Math.abs(dx) * 4;
-    } else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      const forward = event.key === "ArrowRight" ? dx : -dx;
-      if (forward <= 4) continue;
-      score = forward * 4 + Math.abs(dy);
-    } else continue;
+    const forward = sign * (vertical ? dy : dx);
+    if (forward <= 4) continue;
+    const score = vertical ? forward + Math.abs(dx) * 4 : forward * 4 + Math.abs(dy);
     if (score < bestScore) { best = candidate; bestScore = score; }
   }
   event.preventDefault();
-  if (best) {
-    best.focus();
-    best.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }
+  best?.focus();
 });
 setBookmarkLimit(bookmarkLimit);
 setColumns(columns);
