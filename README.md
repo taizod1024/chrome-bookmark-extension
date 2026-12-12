@@ -84,6 +84,17 @@ Folders containing child folders cannot be deleted. Deleting a folder that conta
 
 When a dropped URL has no useful title, the extension checks matching open tabs and uses the tab title when available.
 
+## Keyboard shortcuts
+
+Focus stops only on the search box and bookmarks.
+
+- **Arrow keys**: move focus between bookmarks (up, down, left, right). With no bookmark focused, an arrow key focuses the first bookmark of the hovered (or first) panel; **↓** in the search box does the same.
+- **Typing** (characters, Backspace) while a bookmark is focused moves focus to the search box.
+- **F3**: cycle the column count (4 → 8 → 12 → auto); **Shift+F3** cycles backwards.
+- **F4**: toggle Edit mode.
+- **F2** (Edit mode, bookmark focused): rename the bookmark.
+- **Delete** (Edit mode, bookmark focused): delete the bookmark.
+
 ## Privacy and permissions
 
 - `bookmarks` - read, create, move, rename, and delete bookmarks.

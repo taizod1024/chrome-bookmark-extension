@@ -479,12 +479,19 @@ function deleteButton(node) {
         ? `Delete "${itemName}" and its bookmarks? This cannot be undone.`
         : `Delete "${itemName}"? This cannot be undone.`;
       if (!window.confirm(message)) return;
+      const row = button.closest(".bookmark-entry");
+      let focusId = null;
+      if (row && row.contains(document.activeElement)) {
+        const sibling = [row.nextElementSibling, row.previousElementSibling].find(el => el && el.classList.contains("bookmark-entry"));
+        focusId = sibling ? sibling.dataset.nodeId : null;
+      }
       for (const bookmark of folderBookmarks) {
         await chrome.bookmarks.remove(bookmark.id);
       }
       await chrome.bookmarks.remove(node.id);
       showStatus(`Deleted "${itemName}".`);
       await loadBookmarks();
+      if (focusId) panels.querySelector(`.bookmark-entry[data-node-id="${CSS.escape(focusId)}"] .entry-title`)?.focus();
     } catch (error) {
       showStatus(`Failed to delete ${isFolder ? "folder" : "bookmark"}: ${error.message}`, true);
       await loadBookmarks();
@@ -719,6 +726,17 @@ panels.addEventListener("mouseout", (event) => {
 });
 for (const type of ["dragstart", "scroll", "click"]) document.addEventListener(type, hideTooltip, true);
 
+function showFocusTooltip() {
+  const target = document.activeElement?.closest?.(".bookmark-entry[data-tooltip]");
+  if (!target || !panels.contains(target) || dragId) return;
+  tooltipTarget = target;
+  tooltipElement().textContent = target.dataset.tooltip;
+  tooltip.hidden = false;
+}
+panels.addEventListener("focusin", showFocusTooltip);
+panels.addEventListener("focusout", hideTooltip);
+document.addEventListener("scroll", showFocusTooltip, true);
+
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let introPlayed = false;
 const panelAnimation = { duration: 220, easing: "ease-out" };
@@ -930,6 +948,84 @@ window.addEventListener("resize", () => {
 const optionsMenu = $("#options-menu");
 document.addEventListener("click", (event) => { if (!optionsMenu.contains(event.target)) optionsMenu.open = false; });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") optionsMenu.open = false; });
+
+const FOCUS_ITEMS = ".bookmark-entry .entry-title";
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "F3" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault();
+    const select = $("#columns-select");
+    const count = select.options.length;
+    const step = event.shiftKey ? -1 : 1;
+    setColumns(Number(select.options[(select.selectedIndex + step + count) % count].value));
+    return;
+  }
+  if (event.key === "F4" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    $("#edit-toggle").click();
+    return;
+  }
+  if (!editing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  if (event.key !== "F2" && event.key !== "Delete") return;
+  const current = document.activeElement;
+  if (!current || !current.matches(FOCUS_ITEMS)) return;
+  const row = current.closest(".bookmark-entry");
+  const button = row.querySelector(event.key === "F2" ? ".name-edit-button" : ".delete-button");
+  if (!button) return;
+  event.preventDefault();
+  button.click();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const printable = event.key.length === 1 || event.key === "Backspace";
+  if (!printable || !document.activeElement?.matches(FOCUS_ITEMS)) return;
+  search.focus();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (!event.key.startsWith("Arrow") || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const current = document.activeElement;
+  if (!current || !current.matches(FOCUS_ITEMS)) {
+    const inField = current && current.matches("input, select, textarea");
+    if (inField && !(current === search && event.key === "ArrowDown")) return;
+    const panel = panels.querySelector(".panel:hover") || panels.querySelector(".panel .bookmark-entry")?.closest(".panel");
+    const first = panel && panel.querySelector(FOCUS_ITEMS);
+    if (!first) return;
+    event.preventDefault();
+    first.focus();
+    first.scrollIntoView({ block: "nearest", inline: "nearest" });
+    return;
+  }
+  const rect = current.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let best = null;
+  let bestScore = Infinity;
+  for (const candidate of panels.querySelectorAll(FOCUS_ITEMS)) {
+    if (candidate === current) continue;
+    const r = candidate.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const dx = r.left + r.width / 2 - cx;
+    const dy = r.top + r.height / 2 - cy;
+    let score;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const forward = event.key === "ArrowDown" ? dy : -dy;
+      if (forward <= 4) continue;
+      score = forward + Math.abs(dx) * 4;
+    } else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      const forward = event.key === "ArrowRight" ? dx : -dx;
+      if (forward <= 4) continue;
+      score = forward * 4 + Math.abs(dy);
+    } else continue;
+    if (score < bestScore) { best = candidate; bestScore = score; }
+  }
+  event.preventDefault();
+  if (best) {
+    best.focus();
+    best.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+});
 setBookmarkLimit(bookmarkLimit);
 setColumns(columns);
 loadBookmarks();

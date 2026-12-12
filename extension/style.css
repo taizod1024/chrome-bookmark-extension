@@ -137,13 +137,13 @@ body.fit-panel-height .entries { min-height: 0; overflow-y: auto; }
 body:not(.no-height-adjustment) .panels { align-items: stretch; }
 body:not(.no-height-adjustment) .panel-column > .panel:last-child { flex: 1; }
 .panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--panel-background); border: 1px solid var(--surface-border); border-right: 0; border-left: 0; border-radius: 6px; box-shadow: 0 4px 18px var(--panel-shadow); }
-.panel:hover { background: var(--panel-hover-background); }
+.panel:hover, .panel:focus-within { background: var(--panel-hover-background); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   body:not(.no-animation) .panel:not(.no-matches) { transition: transform 160ms ease, box-shadow 160ms ease; }
-  body:not(.no-animation) .panel:not(.no-matches):hover { position: relative; z-index: 1; transform: translateY(-14px); box-shadow: 0 -10px 20px var(--panel-hover-shadow), 0 16px 28px var(--panel-hover-shadow), 0 5px 12px var(--panel-hover-shadow); }
+  body:not(.no-animation) .panel:not(.no-matches):hover, body:not(.no-animation) .panel:not(.no-matches):focus-within { position: relative; z-index: 1; transform: translateY(-14px); box-shadow: 0 -10px 20px var(--panel-hover-shadow), 0 16px 28px var(--panel-hover-shadow), 0 5px 12px var(--panel-hover-shadow); }
 }
 @media (hover: hover) and (pointer: fine) {
-  .panel-column:hover { position: relative; z-index: 21; }
+  .panel-column:hover, .panel-column:focus-within { position: relative; z-index: 21; }
 }
 .panel.top-level { position: relative; }
 .panel.bookmarks-bar { position: relative; }
@@ -180,8 +180,8 @@ body:not(.no-wrap):not(.auto-columns) .panels { grid-auto-flow: row; grid-templa
 body.auto-columns .panels { grid-auto-flow: column; grid-auto-columns: var(--panel-width, 160px); overflow-x: hidden; }
 .entry { display: flex; align-items: center; gap: 4px; min-width: 0; height: 24px; padding: 4px 6px; border-radius: 0 !important; }
 .entry.editing-entry { padding-top: 2px; padding-right: 2px; padding-bottom: 2px; }
-.entry.bookmark-open, .entry.bookmark-used-today:not(.bookmark-open) { position: relative; margin-bottom: 1px; }
-.entry.bookmark-open::after, .entry.bookmark-used-today:not(.bookmark-open)::after { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 0 !important; content: ""; pointer-events: none; }
+.entry.bookmark-open, .entry.bookmark-used-today:not(.bookmark-open) { position: relative; isolation: isolate; margin-bottom: 1px; }
+.entry.bookmark-open::after, .entry.bookmark-used-today:not(.bookmark-open)::after { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; border-radius: 0 !important; content: ""; pointer-events: none; }
 .entry.bookmark-open::after { background: linear-gradient(to left, #e53935 0%, rgba(229, 57, 53, .2) 12%, transparent 100%); }
 .entry.bookmark-used-today:not(.bookmark-open)::after { background: linear-gradient(to left, var(--used-bookmark-indicator) 0%, color-mix(in srgb, var(--used-bookmark-indicator) 20%, transparent) 12%, transparent 100%); }
 .entry:hover, .entry:focus-within { border-radius: 0 !important; background: var(--bookmark-hover-background); }
