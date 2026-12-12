@@ -587,6 +587,7 @@ async function openFolderBookmarks(folder) {
   if (!window.confirm(`Open ${bookmarks.length} bookmarks from "${folder.title || "Untitled folder"}" in new tabs?`)) return;
   try {
     await Promise.all(bookmarks.map(bookmark => chrome.tabs.create({ url: bookmark.url, active: false })));
+        bookmarks.forEach(markBookmarkUsedToday);
     showStatus(`Opened ${bookmarks.length} bookmarks.`);
   } catch (error) {
     showStatus(`Failed to open bookmarks: ${error.message}`, true);
